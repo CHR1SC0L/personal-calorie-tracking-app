@@ -98,6 +98,8 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
         })}
       </section>
 
+      <button class="more" onClick={() => go({ s: 'week' })}>Last 7 days<Icon name="next" /></button>
+
       {short.length > 0 && (
         <p class="notice">Some macros weren't entered for {short.length === 1 ? short[0].food.name : `${short.length} foods`}, so the real totals are higher.</p>
       )}

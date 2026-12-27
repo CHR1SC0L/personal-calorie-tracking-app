@@ -55,3 +55,8 @@
 - Several foods and amounts, saved as one item and logged by the portion. Foods are picked with the same search and scanner.
 - The meal keeps copies of its foods, so correcting a food later doesn't change it. Editing a meal doesn't change days already logged.
 - A half-made meal is kept on the phone until it's saved or cleared.
+
+## Added: last 7 days, and copying a meal
+
+- Last 7 days: average calories and macros against the targets, a bar for each day, and the weight change over the same days. Only logged days count towards the average, and today is left out until it's over. Earlier weeks are one tap back.
+- Copying: the add screen offers the last three different versions of that meal from the past 30 days. One tap copies all of it, with undo.

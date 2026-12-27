@@ -11,6 +11,7 @@ export type Screen =
   | { s: 'builder'; meal: Meal; name: string; parts: Part[]; food?: Food; entry?: Entry }
   | { s: 'settings' }
   | { s: 'calculator' }
+  | { s: 'week' }
   | { s: 'weight' }
   | { s: 'lifts' }
   | { s: 'lift'; name: string }

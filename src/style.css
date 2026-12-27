@@ -175,3 +175,12 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .rows.parts .value { align-self: center; grid-row: span 2; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; }
 .page ~ .toast { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3rem; margin-bottom: .75rem; padding: 0; font-weight: 600; border-top: 1px solid var(--line); }
+.today .more + .meal { margin-top: -.75rem; }
+.weeks { display: flex; align-items: center; justify-content: space-between; margin: 0 -.5rem .5rem; font-weight: 600; }
+.weeks button:disabled { opacity: .3; }
+.chart .hit { fill: transparent; }
+.chart .column { fill: var(--quiet); }
+.chart .column.on { fill: var(--text); }
+.chart .base { stroke: var(--quiet); stroke-width: 1; }
+.chart .target { stroke: var(--text); stroke-width: 2; stroke-dasharray: 2 4; stroke-linecap: round; }

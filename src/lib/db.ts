@@ -45,6 +45,24 @@ export async function entriesFor(day: string): Promise<Entry[]> {
   return list.sort((a, b) => a.at - b.at)
 }
 
+/** Every entry from one day to another, both included. */
+export async function entriesBetween(from: string, to: string): Promise<Entry[]> {
+  return (await db()).getAllFromIndex('entries', 'day', IDBKeyRange.bound(from, to))
+}
+
+/** All or nothing, so a copied meal is never half there. */
+export async function addEntries(list: Entry[]): Promise<void> {
+  const tx = (await db()).transaction('entries', 'readwrite')
+  for (const e of list) tx.store.put(e)
+  await tx.done
+}
+
+export async function deleteEntries(list: Entry[]): Promise<void> {
+  const tx = (await db()).transaction('entries', 'readwrite')
+  for (const e of list) tx.store.delete(e.id)
+  await tx.done
+}
+
 /** Saves the entry and remembers the food and amount for next time. */
 export async function saveEntry(entry: Entry, remember = true): Promise<void> {
   const tx = (await db()).transaction(['entries', 'foods'], 'readwrite')

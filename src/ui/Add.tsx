@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadBasics } from '../lib/basics'
 import { normaliseBarcode } from '../lib/barcode'
-import { foodByBarcode, getMealDraft, savedFoods, type MealDraft } from '../lib/db'
+import { dayLabel, shiftDay } from '../lib/dates'
+import { addEntries, deleteEntries, entriesBetween, foodByBarcode, getMealDraft, savedFoods, type MealDraft } from '../lib/db'
+import { pastMeals, type PastMeal } from '../lib/history'
 import { match } from '../lib/match'
-import { isComplete } from '../lib/nutrition'
+import { isComplete, total } from '../lib/nutrition'
 import { OffError, search } from '../lib/off'
 import type { Food, FoodDraft, SavedFood } from '../lib/types'
-import { Icon, kcal, Page } from './bits'
-import { builder, go, type Screen } from './nav'
+import { Icon, kcal, Page, toast } from './bits'
+import { builder, go, home, type Screen } from './nav'
 
 export const offMessage = (e: unknown) =>
   e instanceof OffError && e.kind === 'offline'
@@ -43,7 +45,9 @@ function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
   )
 }
 
-export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
+const refresh = () => dispatchEvent(new Event('entries-changed'))
+
+export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add' }>; day: string; today: string }) {
   const { meal } = screen
   const [text, setText] = useState(screen.memo?.text ?? '')
   // What the last packaged-food search found, and the text it was for.
@@ -56,6 +60,8 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   // Set when picking foods for a meal being created.
   const [making] = useState(builder)
   const [draft, setDraft] = useState<MealDraft>()
+  const [past, setPast] = useState<PastMeal[]>([])
+  const copying = useRef(false)
   const [saved, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
   const box = useRef<HTMLInputElement>(null)
@@ -64,7 +70,10 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
 
   useEffect(() => {
     void savedFoods().then((all) => setSaved(all.filter((f) => f.id !== making?.food?.id)), () => {})
-    if (!making) void getMealDraft().then(setDraft, () => {})
+    if (!making) {
+      void getMealDraft().then(setDraft, () => {})
+      void entriesBetween(shiftDay(day, -30), shiftDay(day, -1)).then((all) => setPast(pastMeals(all, meal)), () => {})
+    }
     void loadBasics().then(setBasics, () => {})
     if (!screen.memo) box.current?.focus()
     return () => void run.current++
@@ -136,6 +145,22 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
     go({ s: 'form', meal, draft: food, note: 'Some values are missing online. Copy them from the pack.' })
   }
 
+  const copy = async (from: PastMeal) => {
+    if (copying.current) return
+    copying.current = true
+    const now = Date.now()
+    const added = from.entries.map((e, i) => ({ ...e, id: crypto.randomUUID(), day, at: now + i }))
+    try {
+      await addEntries(added)
+      refresh()
+      toast(`Copied to ${meal.toLowerCase()}`, () => void deleteEntries(added).then(refresh))
+      home()
+    } catch {
+      copying.current = false
+      toast("That didn't copy. Your phone may be out of space.")
+    }
+  }
+
   const list = (title: string, foods: FoodDraft[], per = 'kcal per 100') =>
     foods.length > 0 && (
       <section class="results">
@@ -154,6 +179,22 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
 
+      {!typed && past.length > 0 && (
+        <section class="results" aria-label="Copy from another day">
+          <header><h2>{meal === 'Snacks' ? 'Copy past snacks' : `Copy a past ${meal.toLowerCase()}`}</h2><span>kcal</span></header>
+          <ul class="rows">
+            {past.map((m) => (
+              <li key={m.day}>
+                <button onClick={() => void copy(m)}>
+                  <span class="name">{dayLabel(m.day, today)}</span>
+                  <span class="value">{kcal(total(m.entries).kcal)}</span>
+                  <span class="sub">{m.entries.map((e) => e.food.name).join(', ')}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {!typed && quick}
       {!typed && !making && (
         <button class="secondary wide" onClick={() => go({ s: 'builder', meal, name: draft?.name ?? '', parts: draft?.parts ?? [] })}>

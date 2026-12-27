@@ -13,6 +13,7 @@ import { Scan } from './Scan'
 import { Settings } from './Settings'
 import { Tabs } from './Tabs'
 import { Today } from './Today'
+import { WeekScreen } from './Week'
 import { WeightScreen } from './Weight'
 
 export function App() {
@@ -42,13 +43,14 @@ export function App() {
   const view = () => {
     switch (screen.s) {
       case 'today': return <Today day={day} today={today} onDay={setDay} />
-      case 'add': return <Add key={key} screen={screen} />
+      case 'add': return <Add key={key} screen={screen} day={day} today={today} />
       case 'scan': return <Scan key={key} screen={screen} />
       case 'food': return <FoodScreen key={`${key}-${screen.food.id}`} screen={screen} day={day} today={today} />
       case 'form': return <FoodForm key={key} screen={screen} />
       case 'quick': return <QuickAdd key={key} screen={screen} day={day} today={today} />
       case 'builder': return <MealBuilder key={key} screen={screen} />
       case 'calculator': return <Calculator key={key} />
+      case 'week': return <WeekScreen key={key} today={today} onDay={setDay} />
       case 'weight': return <WeightScreen today={today} />
       case 'lifts': return <LiftsScreen today={today} />
       case 'lift': return <LiftScreen key={key} screen={screen} today={today} />
