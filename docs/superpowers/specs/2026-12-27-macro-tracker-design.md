@@ -9,7 +9,7 @@
 - Editable calorie and macro targets.
 - Export and import everything as a file.
 
-**Non-goals.** Accounts, sync, health integrations, streaks, social, exercise, weight tracking, recipes.
+**Non-goals.** Accounts, sync, health integrations, streaks, social, exercise logging beyond PRs, recipes.
 
 **Anti-goals.** Showing invented or silently wrong numbers. Losing the log.
 
@@ -36,3 +36,10 @@
 - Protein for someone who lifts: 1.8 g per kg, or 2 g per kg when losing fat, within the ISSN's 1.4-2.0 range. Weight past a BMI of 30 isn't counted.
 - Fat is 25% of calories; carbs are the rest. Every target can still be edited by hand.
 - The details are saved on the phone and included in backups.
+
+## Added: weight and PRs
+
+- Tabs along the bottom: Food, Weight, PRs.
+- Weight: one weigh-in a day, in kg or stone and pounds, with a line over time and the change over about a month. When it moves 2 kg from the weight the targets used, it offers to work them out again.
+- PRs: sets of weight and reps for any named exercise, in kg. Heaviest wins, then more reps at the same weight. An empty weight means bodyweight. Whether a set was a record is worked out by date, so old sets can be added late.
+- Both are kept on the phone and included in backups. Older backups still open.

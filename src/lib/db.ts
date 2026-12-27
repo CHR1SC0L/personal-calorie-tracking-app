@@ -1,20 +1,35 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Profile } from './allowance'
+import type { Lift, Weight } from './progress'
 import type { Entry, Food, Nutrients, SavedFood } from './types'
 
 interface Schema extends DBSchema {
   entries: { key: string; value: Entry; indexes: { day: string } }
   foods: { key: string; value: SavedFood; indexes: { barcode: string } }
   settings: { key: string; value: unknown }
+  weights: { key: string; value: Weight }
+  lifts: { key: string; value: Lift }
 }
 
 let opening: Promise<IDBPDatabase<Schema>> | undefined
 function db() {
-  opening ??= openDB<Schema>('macro-tracker', 1, {
-    upgrade(d) {
-      d.createObjectStore('entries', { keyPath: 'id' }).createIndex('day', 'day')
-      d.createObjectStore('foods', { keyPath: 'id' }).createIndex('barcode', 'barcode')
-      d.createObjectStore('settings')
+  opening ??= openDB<Schema>('macro-tracker', 2, {
+    // Each step only adds to what's there, so an upgrade never touches the log.
+    upgrade(d, from) {
+      if (from < 1) {
+        d.createObjectStore('entries', { keyPath: 'id' }).createIndex('day', 'day')
+        d.createObjectStore('foods', { keyPath: 'id' }).createIndex('barcode', 'barcode')
+        d.createObjectStore('settings')
+      }
+      if (from < 2) {
+        d.createObjectStore('weights', { keyPath: 'day' })
+        d.createObjectStore('lifts', { keyPath: 'id' })
+      }
+    },
+    // Another window needs a newer version: let go so it can upgrade.
+    blocking(_now, _wanted, e) {
+      ;(e.target as IDBDatabase).close()
+      opening = undefined
     },
     // iOS can drop the connection in the background; reopen on next use.
     terminated: () => (opening = undefined),
@@ -98,24 +113,67 @@ export async function setLastBackup(at: number): Promise<void> {
   await (await db()).put('settings', at, 'lastBackup')
 }
 
+/** Oldest first. */
+export async function weights(): Promise<Weight[]> {
+  return (await db()).getAll('weights')
+}
+
+/** Replaces any weight already saved for that day. */
+export async function saveWeight(w: Weight): Promise<void> {
+  await (await db()).put('weights', w)
+}
+
+export async function deleteWeight(day: string): Promise<void> {
+  await (await db()).delete('weights', day)
+}
+
+export async function lifts(): Promise<Lift[]> {
+  return (await db()).getAll('lifts')
+}
+
+export async function saveLift(l: Lift): Promise<void> {
+  await (await db()).put('lifts', l)
+}
+
+export async function deleteLift(id: string): Promise<void> {
+  await (await db()).delete('lifts', id)
+}
+
+export type Units = 'metric' | 'imperial'
+
+export async function getUnits(): Promise<Units> {
+  return ((await (await db()).get('settings', 'units')) as Units | undefined) ?? 'metric'
+}
+
+export async function setUnits(u: Units): Promise<void> {
+  await (await db()).put('settings', u, 'units')
+}
+
 export interface Everything {
   entries: Entry[]
   foods: SavedFood[]
   targets?: Nutrients
   profile?: Profile
+  weights?: Weight[]
+  lifts?: Lift[]
 }
 
 export async function readEverything(): Promise<Everything> {
   const d = await db()
-  return { entries: await d.getAll('entries'), foods: await d.getAll('foods'), targets: await getTargets(), profile: await getProfile() }
+  return {
+    entries: await d.getAll('entries'), foods: await d.getAll('foods'), targets: await getTargets(), profile: await getProfile(),
+    weights: await d.getAll('weights'), lifts: await d.getAll('lifts'),
+  }
 }
 
 /** Adds to what's there. Matching ids are overwritten; nothing is removed. All or nothing. */
 export async function mergeEverything(data: Everything): Promise<void> {
-  const tx = (await db()).transaction(['entries', 'foods', 'settings'], 'readwrite')
+  const tx = (await db()).transaction(['entries', 'foods', 'settings', 'weights', 'lifts'], 'readwrite')
   for (const e of data.entries) tx.objectStore('entries').put(e)
   for (const f of data.foods) tx.objectStore('foods').put(f)
   if (data.targets) tx.objectStore('settings').put(data.targets, 'targets')
   if (data.profile) tx.objectStore('settings').put(data.profile, 'profile')
+  for (const w of data.weights ?? []) tx.objectStore('weights').put(w)
+  for (const l of data.lifts ?? []) tx.objectStore('lifts').put(l)
   await tx.done
 }

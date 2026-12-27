@@ -4,7 +4,9 @@ A personal calorie and macro tracker for your phone. Scan a barcode or search, e
 
 **Work out my targets** turns your size, training and goal into daily calories and macros, with protein set for lifting.
 
-Your log stays on your phone. There's no account and no server. Use **Targets and backup** to save a copy.
+The **Weight** and **PRs** tabs track weigh-ins and best lifts.
+
+Everything you log stays on your phone. There's no account and no server. Use **Targets and backup** to save a copy.
 
 ## Put it on your phone
 

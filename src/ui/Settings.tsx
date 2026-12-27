@@ -110,14 +110,14 @@ export function Settings() {
       <section class="block">
         <h2>Backup</h2>
         <p class="hint">
-          Your log is only on this phone. {backedUp ? `Last backup: ${new Date(backedUp).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : "You haven't backed up yet."}
+          Your food log, weights and PRs are only on this phone. {backedUp ? `Last backup: ${new Date(backedUp).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.` : "You haven't backed up yet."}
         </p>
         <button class="secondary wide" onClick={exportAll}>Save a backup</button>
         <button class="secondary wide" onClick={() => file.current?.click()}>Restore a backup</button>
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void choose(e.currentTarget.files?.[0])} />
         {pending && (
           <div class="notice">
-            <p>This adds {pending.entries.length} logged and {pending.foods.length} saved foods{pending.targets ? ', and replaces your targets' : ''}. Nothing gets deleted, but matching entries go back to how they were in the backup.</p>
+            <p>This adds {pending.entries.length} logged and {pending.foods.length} saved foods, {pending.weights?.length ?? 0} weigh-ins and {pending.lifts?.length ?? 0} sets{pending.targets ? ', and replaces your targets' : ''}. Nothing gets deleted, but matching entries go back to how they were in the backup.</p>
             <button class="primary wide" onClick={restore}>Restore</button>
           </div>
         )}

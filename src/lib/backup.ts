@@ -1,6 +1,7 @@
 import { isProfile } from './allowance'
 import type { Everything } from './db'
 import { isDayKey } from './dates'
+import type { Lift, Weight } from './progress'
 import { MEALS, NUTRIENT_KEYS, type Entry, type Food, type Nutrients } from './types'
 
 const FORMAT = 'macro-tracker-backup'
@@ -33,6 +34,14 @@ function isEntry(v: any): v is Entry {
   )
 }
 
+function isWeight(v: any): v is Weight {
+  return !!v && typeof v === 'object' && isDayKey(v.day) && isNum(v.kg)
+}
+
+function isLift(v: any): v is Lift {
+  return !!v && typeof v === 'object' && isStr(v.id) && isStr(v.name) && isDayKey(v.day) && isNum(v.kg) && isNum(v.reps) && isNum(v.at)
+}
+
 /** Throws when the file isn't a whole, valid backup. */
 export function fromBackup(text: string): Everything {
   let d: any
@@ -46,5 +55,9 @@ export function fromBackup(text: string): Everything {
   if (!Array.isArray(d.foods) || !d.foods.every(isFood)) throw new Error('damaged')
   if (!optional(d.targets, isNutrients)) throw new Error('damaged')
   if (!optional(d.profile, isProfile)) throw new Error('damaged')
-  return { entries: d.entries, foods: d.foods, targets: d.targets, profile: d.profile }
+  // Backups from before weights and lifts existed don't have these.
+  const { weights = [], lifts = [] } = d
+  if (!Array.isArray(weights) || !weights.every(isWeight)) throw new Error('damaged')
+  if (!Array.isArray(lifts) || !lifts.every(isLift)) throw new Error('damaged')
+  return { entries: d.entries, foods: d.foods, targets: d.targets, profile: d.profile, weights, lifts }
 }

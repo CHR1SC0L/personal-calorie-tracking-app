@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ACTIVITIES, allowance, cmToFeet, feetToCm, GOALS, isProfile, kgToStone, LIMITS, SEXES, stoneToKg, type Profile } from '../lib/allowance'
-import { getProfile, savePlan } from '../lib/db'
+import { getProfile, getUnits, savePlan, setUnits as rememberUnits, weights } from '../lib/db'
 import { parseNumber, round1 } from '../lib/nutrition'
 import { Choice, kcal, NumberField, NutrientTable, Page, toast } from './bits'
 import { home } from './nav'
@@ -41,10 +41,13 @@ export function Calculator() {
   const saving = useRef(false)
 
   useEffect(() => {
-    void getProfile().then((p) => {
+    void Promise.all([getProfile(), weights(), getUnits()]).then(([p, logged, u]) => {
+      // The latest weigh-in beats the weight typed here last time.
+      const kgNow = logged[logged.length - 1]?.kg ?? p?.kg ?? null
+      setUnits(u)
+      setKg(kgNow)
+      setBox({ ...EMPTY, ...sizes(kgNow, p?.cm ?? null), age: p ? String(p.age) : '' })
       if (p) {
-        setBox({ ...EMPTY, ...sizes(p.kg, p.cm), age: String(p.age) })
-        setKg(p.kg)
         setCm(p.cm)
         setSex(p.sex)
         setActivity(p.activity)
@@ -74,6 +77,7 @@ export function Calculator() {
   const swap = (to: 'metric' | 'imperial') => {
     if (to === units) return
     setUnits(to)
+    void rememberUnits(to).catch(() => {})
     setBox({ ...box, ...sizes(kg, cm) })
   }
 

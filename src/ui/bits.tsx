@@ -14,6 +14,10 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5',
   scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6',
+  food: 'M7 3v18M4 3v5a3 3 0 006 0V3M18 21V3c-3 1.5-4 5-4 10h4',
+  scale: 'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 10a5.5 5.5 0 018 0M12 13l1.5-4',
+  dumbbell: 'M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
+  bin: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
 }
 export function Icon({ name }: { name: keyof typeof PATHS }) {
@@ -81,6 +85,15 @@ export function NumberField(p: { id: string; label: string; unit: string; value:
         <span>{p.unit}</span>
       </div>
       {p.error && <p class="error" id={`${p.id}-error`}>{p.error}</p>}
+    </div>
+  )
+}
+
+export function DateField(p: { id: string; label: string; value: string; max: string; onInput: (v: string) => void }) {
+  return (
+    <div class="field">
+      <label for={p.id}>{p.label}</label>
+      <input id={p.id} type="date" value={p.value} max={p.max} onInput={(e) => p.onInput(e.currentTarget.value)} />
     </div>
   )
 }

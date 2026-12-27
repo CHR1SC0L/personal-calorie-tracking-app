@@ -9,6 +9,9 @@ export type Screen =
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry }
   | { s: 'settings' }
   | { s: 'calculator' }
+  | { s: 'weight' }
+  | { s: 'lifts' }
+  | { s: 'lift'; name: string }
 
 // The phone's own back button and swipe work because each screen is a history step.
 let stack: Screen[] = [{ s: 'today' }]
@@ -21,7 +24,7 @@ addEventListener('popstate', (e) => {
   // A step from before a reload, or one already finished with: go to the start instead.
   if (wanted >= stack.length) return history.go(-wanted)
   at = wanted
-  // Back on Today means done, so "forward" can't reopen a deleted entry.
+  // Back on a tab means done, so "forward" can't reopen a deleted entry.
   if (at === 0) stack = stack.slice(0, 1)
   changed()
 })
@@ -34,6 +37,14 @@ export function go(screen: Screen) {
   stack = [...stack.slice(0, at + 1), screen]
   at++
   history.pushState({ at }, '')
+  changed()
+}
+
+/** Switches section. Only offered on the section screens themselves, so nothing is above them. */
+export function tab(screen: Extract<Screen, { s: 'today' | 'weight' | 'lifts' }>) {
+  stack = [screen]
+  at = 0
+  scrollTo(0, 0)
   changed()
 }
 

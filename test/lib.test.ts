@@ -43,6 +43,7 @@ describe('dates', () => {
     expect(shiftDay('2027-01-01', -1)).toBe('2026-12-31')
     expect(shiftDay('2026-03-29', 1)).toBe('2026-03-30')
     expect(dayLabel('2026-12-26', '2026-12-27')).toBe('Yesterday')
+    expect(dayLabel('2025-12-20', '2026-12-27')).toBe('20 Dec 2025')
     expect(isDayKey('2026-02-30')).toBe(false)
   })
 })

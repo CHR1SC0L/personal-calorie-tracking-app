@@ -18,7 +18,9 @@ export function dayLabel(day: string, today: string = dayKey()): string {
   if (day === today) return 'Today'
   if (day === shiftDay(today, -1)) return 'Yesterday'
   if (day === shiftDay(today, 1)) return 'Tomorrow'
-  return toDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  // The weekday helps lately; the year helps once it's a different one.
+  const lately = day.slice(0, 4) === today.slice(0, 4)
+  return toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(lately ? { weekday: 'short' } : { year: 'numeric' }) })
 }
 
 export function isDayKey(s: unknown): s is string {

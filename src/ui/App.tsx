@@ -5,10 +5,13 @@ import { Toasts } from './bits'
 import { Calculator } from './Calculator'
 import { FoodForm } from './FoodForm'
 import { FoodScreen } from './FoodScreen'
+import { LiftScreen, LiftsScreen } from './Lifts'
 import { useScreen } from './nav'
 import { Scan } from './Scan'
 import { Settings } from './Settings'
+import { Tabs } from './Tabs'
 import { Today } from './Today'
+import { WeightScreen } from './Weight'
 
 export function App() {
   const { screen, key } = useScreen()
@@ -42,8 +45,12 @@ export function App() {
       case 'food': return <FoodScreen key={`${key}-${screen.food.id}`} screen={screen} day={day} today={today} />
       case 'form': return <FoodForm key={key} screen={screen} />
       case 'calculator': return <Calculator key={key} />
+      case 'weight': return <WeightScreen today={today} />
+      case 'lifts': return <LiftsScreen today={today} />
+      case 'lift': return <LiftScreen key={key} screen={screen} today={today} />
       case 'settings': return <Settings key={key} />
     }
   }
-  return <>{view()}<Toasts /></>
+  const section = screen.s === 'today' || screen.s === 'weight' || screen.s === 'lifts'
+  return <>{view()}{section && <Tabs now={screen.s} />}<Toasts /></>
 }
