@@ -10,6 +10,7 @@ import { OffError, search } from '../lib/off'
 import type { Food, FoodDraft, SavedFood } from '../lib/types'
 import { Icon, kcal, Page, toast } from './bits'
 import { builder, go, home, type Screen } from './nav'
+import { PasteFromClaude, photoOn } from './Photo'
 
 export const offMessage = (e: unknown) =>
   e instanceof OffError && e.kind === 'offline'
@@ -196,6 +197,7 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
         </section>
       )}
       {!typed && quick}
+      {!typed && !making && photoOn() && <PasteFromClaude meal={meal} />}
       {!typed && !making && (
         <button class="secondary wide" onClick={() => go({ s: 'builder', meal, name: draft?.name ?? '', parts: draft?.parts ?? [] })}>
           {draft ? 'Finish creating your meal' : 'Create a meal'}

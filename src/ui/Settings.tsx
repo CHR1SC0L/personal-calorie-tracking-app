@@ -7,6 +7,7 @@ import { NUTRIENT_KEYS, type Nutrients } from '../lib/types'
 import { kcal, LABEL, NumberField, Page, toast } from './bits'
 import { LOOKS, setLook, useLook, type Look } from './look'
 import { go, home } from './nav'
+import { PhotoSetting } from './Photo'
 
 type Texts = Record<keyof Nutrients, string>
 const texts = (n: Nutrients) => Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, String(n[k])])) as Texts
@@ -147,6 +148,8 @@ export function Settings() {
         )}
         {message && <p class="notice" role="alert">{message}</p>}
       </section>
+
+      <PhotoSetting />
 
       <p class="source">Packaged food data comes from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> under the Open Database Licence. People add it by hand, so check anything that looks off. Basics come from the UK Composition of Foods Integrated Dataset 2021, © Crown copyright, used under the Open Government Licence v3.0.</p>
     </Page>

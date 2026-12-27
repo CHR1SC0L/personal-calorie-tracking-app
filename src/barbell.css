@@ -124,7 +124,8 @@
   .prs .value { font-family: var(--display); font-size: 1rem; font-stretch: normal; }
   .block { border: 0; padding-top: 0; }
   input:not([type='file']) { background: var(--card); border: 1.5px solid var(--edge); border-radius: 1rem; min-height: 3.25rem; padding: .5rem 1rem; }
-  input[aria-invalid='true'] { border-color: var(--danger); }
+  textarea { background: var(--card); border-color: var(--edge); border-radius: 1rem; padding: .75rem 1rem; }
+  input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--danger); }
   .grid.three input { padding: .5rem .75rem; }
   .field label { font-weight: 500; }
   #amount { font-family: var(--display); font-weight: 600; font-size: 1.5rem; }

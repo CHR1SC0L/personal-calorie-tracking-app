@@ -67,3 +67,11 @@
 - Barbell shows the day's calories as plates on a bar, sized by the calories from each macro, with a marker at the target. A grey plate is calories the macros don't explain.
 - Days are picked from a strip. A barbell lift's PR shows the plates for each side of a 20 kg bar.
 - `src/barbell.css` holds its styles, all scoped to `data-look`. Both looks share every screen's logic.
+
+## Added: photo estimates
+
+- For a rough idea when eating out. The photo goes to the Claude app by hand; its reply is copied and pasted here. This app never sees the photo, needs no key and costs nothing extra.
+- Off by default, with one switch at the bottom of settings. While it's off, nothing else mentions it.
+- When on, settings has the message to send Claude, and the add screen has "Paste from Claude". That opens quick add filled in, so the numbers are always checked before they're saved.
+- A reply without calories is refused. A macro Claude didn't give is left empty, never zero.
+- Dropped: calling Claude from the app (needs a paid key kept on the phone), and MCP (needs a server holding the log).

@@ -10,11 +10,11 @@ type Texts = Record<keyof Nutrients, string>
 
 /** Logs a meal from rough totals, such as the calories on a menu. Also edits one logged that way. */
 export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 'quick' }>; day: string; today: string }) {
-  const { food } = screen
-  const [name, setName] = useState(food?.name ?? screen.name ?? '')
+  const { food, estimate } = screen
+  const [name, setName] = useState(food?.name ?? estimate?.name ?? screen.name ?? '')
   const [meal, setMeal] = useState(screen.meal)
   const [values, setValues] = useState(() =>
-    Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, !food || (k !== 'kcal' && food.unknown?.includes(k)) ? '' : String(food.per100[k])])) as Texts,
+    Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, estimate ? String(estimate.values[k] ?? '') : !food || (k !== 'kcal' && food.unknown?.includes(k)) ? '' : String(food.per100[k])])) as Texts,
   )
   const [errors, setErrors] = useState<Partial<Record<keyof Nutrients | 'name' | 'form', string>>>({})
   const saving = useRef(false)
@@ -71,6 +71,7 @@ export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 
   return (
     <Page title={food ? 'Change this meal' : 'Quick add'}>
       <form onSubmit={save} noValidate>
+        {estimate && <p class="notice">This is Claude's guess from your photo. Change anything that looks off before you add it.</p>}
         <div class="field">
           <label for="q-name">What was it?</label>
           <input id="q-name" value={name} autocomplete="off" aria-invalid={!!errors.name} onInput={(e) => { setName(e.currentTarget.value); setErrors((o) => ({ ...o, name: undefined })) }} />

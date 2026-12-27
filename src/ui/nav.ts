@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import type { Estimate } from '../lib/estimate'
 import type { Entry, Food, FoodDraft, Meal, Part, SavedFood } from '../lib/types'
 
 export type Screen =
@@ -7,7 +8,7 @@ export type Screen =
   | { s: 'scan'; meal: Meal; code?: string }
   | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry; part?: number }
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry; part?: number }
-  | { s: 'quick'; meal: Meal; name?: string; food?: Food; entry?: Entry }
+  | { s: 'quick'; meal: Meal; name?: string; estimate?: Estimate; food?: Food; entry?: Entry }
   | { s: 'builder'; meal: Meal; name: string; parts: Part[]; food?: Food; entry?: Entry }
   | { s: 'settings' }
   | { s: 'calculator' }
