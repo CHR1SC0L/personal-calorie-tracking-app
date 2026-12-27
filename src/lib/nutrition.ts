@@ -1,0 +1,48 @@
+import { NUTRIENT_KEYS, type Entry, type Food, type FoodDraft, type Nutrients } from './types'
+
+export const KJ_PER_KCAL = 4.184
+
+/** Reference intakes for an average adult, as printed on UK food packs. */
+export const REFERENCE_INTAKE: Nutrients = { kcal: 2000, protein: 50, carbs: 260, fat: 70 }
+
+export function scale(per100: Nutrients, amount: number): Nutrients {
+  const f = amount / 100
+  return {
+    kcal: per100.kcal * f,
+    protein: per100.protein * f,
+    carbs: per100.carbs * f,
+    fat: per100.fat * f,
+  }
+}
+
+export function total(entries: Pick<Entry, 'food' | 'amount'>[]): Nutrients {
+  const sum: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+  for (const e of entries) {
+    const n = scale(e.food.per100, e.amount)
+    for (const k of NUTRIENT_KEYS) sum[k] += n[k]
+  }
+  return sum
+}
+
+export function isComplete(food: FoodDraft): food is Food {
+  return NUTRIENT_KEYS.every((k) => food.per100[k] !== null)
+}
+
+/** True when label values can't be right, or the calories don't match the macros. */
+export function looksWrong(n: Nutrients): boolean {
+  if (n.protein + n.carbs + n.fat > 105 || n.kcal > 905) return true
+  const fromMacros = n.protein * 4 + n.carbs * 4 + n.fat * 9
+  const gap = Math.abs(fromMacros - n.kcal)
+  return gap > 40 && gap > 0.25 * Math.max(fromMacros, n.kcal)
+}
+
+/** Reads what someone typed. Accepts a decimal comma. Null when it isn't a number of zero or more. */
+export function parseNumber(text: string): number | null {
+  const t = text.trim().replace(',', '.')
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null
+  return Number(t)
+}
+
+export function round1(n: number): number {
+  return Math.round(n * 10) / 10
+}

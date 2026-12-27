@@ -1,0 +1,110 @@
+import type { ComponentChildren } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
+import { NUTRIENT_KEYS, type Nutrients } from '../lib/types'
+import { round1 } from '../lib/nutrition'
+import { back } from './nav'
+
+export const LABEL: Record<keyof Nutrients, string> = { kcal: 'Calories', protein: 'Protein', carbs: 'Carbs', fat: 'Fat' }
+export const kcal = (n: number) => Math.round(n).toLocaleString('en-GB')
+export const grams = (n: number) => (n < 10 ? round1(n) : Math.round(n)).toLocaleString('en-GB')
+
+const PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5',
+  scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6',
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+}
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}
+
+export function Page({ title, children }: { title: string; children: ComponentChildren }) {
+  useEffect(() => scrollTo(0, 0), [])
+  return (
+    <main class="page">
+      <header class="bar">
+        <button class="round" onClick={back} aria-label="Back">
+          <Icon name="back" />
+        </button>
+        <h1>{title}</h1>
+      </header>
+      {children}
+    </main>
+  )
+}
+
+export function NutrientTable({ values }: { values: Nutrients }) {
+  return (
+    <dl class="nutrients">
+      {NUTRIENT_KEYS.map((k) => (
+        <div class={k} key={k}>
+          <dt>{LABEL[k]}</dt>
+          <dd>{k === 'kcal' ? kcal(values[k]) : `${grams(values[k])} g`}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function Choice<T extends string>(p: { label: string; options: readonly T[]; value: T; name?: (o: T) => string; onPick: (o: T) => void }) {
+  return (
+    <div class="choice" role="group" aria-label={p.label}>
+      {p.options.map((o) => (
+        <button type="button" key={o} aria-pressed={o === p.value} onClick={() => p.onPick(o)}>
+          {p.name ? p.name(o) : o}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function NumberField(p: { id: string; label: string; unit: string; value: string; onInput: (v: string) => void; error?: string }) {
+  return (
+    <div class="field">
+      <label for={p.id}>{p.label}</label>
+      <div class="with-unit">
+        <input
+          id={p.id}
+          inputMode="decimal"
+          autocomplete="off"
+          value={p.value}
+          aria-invalid={!!p.error}
+          aria-describedby={p.error ? `${p.id}-error` : undefined}
+          onInput={(e) => p.onInput(e.currentTarget.value)}
+        />
+        <span>{p.unit}</span>
+      </div>
+      {p.error && <p class="error" id={`${p.id}-error`}>{p.error}</p>}
+    </div>
+  )
+}
+
+interface ToastData { text: string; undo?: () => void }
+let show: (t: ToastData) => void = () => {}
+export const toast = (text: string, undo?: () => void) => show({ text, undo })
+
+export function Toasts() {
+  const [t, set] = useState<ToastData | null>(null)
+  show = set
+  useEffect(() => {
+    if (!t) return
+    const timer = setTimeout(() => set(null), t.undo ? 7000 : 2500)
+    return () => clearTimeout(timer)
+  }, [t])
+  return (
+    <div class="toast" role="status">
+      {t && (
+        <p>
+          {t.text}
+          {t.undo && <button onClick={() => { t.undo!(); set(null) }}>Undo</button>}
+        </p>
+      )}
+    </div>
+  )
+}
