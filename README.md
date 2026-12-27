@@ -31,6 +31,7 @@ npm run build
 
 ## Food data
 
+- Photo scanner: [NutriLens](https://github.com/thejusdutt/nutrilens) (code MIT, copied into `src/vendor/nutrilens`). Its foods are mostly USDA FNDDS 2021-2023. The camera model is **not** in this repo: it continues from Apple's MobileCLIP-S0, licensed for non-commercial research, so the app downloads it from NutriLens when the scanner is switched on.
 - What one egg, slice or apple weighs: [USDA FoodData Central](https://fdc.nal.usda.gov) (public domain) and UK packs on Open Food Facts. The sources are noted in `src/data/pieces.ts`.
 - Packaged foods: [Open Food Facts](https://world.openfoodfacts.org), Open Database Licence. People add it by hand, so check anything that looks off.
 - Basics: [UK Composition of Foods Integrated Dataset 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid), © Crown copyright, Open Government Licence v3.0.

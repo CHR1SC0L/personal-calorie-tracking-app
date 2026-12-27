@@ -82,3 +82,12 @@
 - The weights are published ones: USDA household portions, and the usual weight printed on UK packs. They're listed with their sources in `src/data/pieces.ts`.
 - Foods whose size varies a lot, such as a chicken breast, stay in grams.
 - An amount that isn't a sensible count, such as 130 g of egg, is shown in grams.
+
+## Added: photo scanner
+
+- A second, separate switch at the bottom of Settings, off by default and not mentioned anywhere else until it's on. The Claude one stays.
+- It runs NutriLens on the phone. Photos are never sent anywhere, and it works offline once downloaded.
+- Switching it on downloads 11 MB from the NutriLens repo, pinned to one commit and checked file by file. Switching it off deletes it. The model isn't copied here because of its licence.
+- A scan opens quick add filled in, with the foods and amounts it went by, and its next likeliest dishes to pick from. Nothing is saved until you add it.
+- Carbs leave out fibre, as on UK labels.
+- To move to a newer NutriLens: `python3 -I scripts/build-scan-foods.py <its folder>`, then copy the code again as `src/vendor/nutrilens/README.md` describes.

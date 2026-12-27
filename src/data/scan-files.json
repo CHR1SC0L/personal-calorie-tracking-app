@@ -1,0 +1,70 @@
+{
+ "commit": "15548d0d0aecc1c4c2bf793aa50da266ff8c6521",
+ "files": {
+  "model.bin": [
+   "app/public/models/camera/model.bin",
+   7519126,
+   "9e1393e6d8411b62f4631a03bbf8d0228b9f8b3d9e09b17dc8db80ff49aec09f"
+  ],
+  "ort-wasm-simd-threaded.wasm": [
+   "tools/engine/ort-wasm-simd-threaded.wasm",
+   1701079,
+   "bfbf4424262a4081a4e38d6df9811bf1d62d32429d9fbbdfdbbe2b7f96ff70e3"
+  ],
+  "vocabulary.json": [
+   "app/public/data/vocabulary.json",
+   18162,
+   "128115a3510434834f5a504d696042981bdb28da392c19b912522f42fdeb98f7"
+  ],
+  "dishes.json": [
+   "app/public/data/dishes.json",
+   10863,
+   "8a191fe20995672f56922a0d43ad7a008c5b89875302365a4a9daf25fa4d4fbc"
+  ],
+  "dishes.bin": [
+   "app/public/data/dishes.bin",
+   581016,
+   "37148f6f6ff0660635a44adf5410603a46de7ce53b48f5a52df287c4ab3afce5"
+  ],
+  "plate.json": [
+   "app/public/data/plate.json",
+   13738,
+   "d95d30882b676b68e80c6b0186cae91090f993bc88df141369727ded267dd4da"
+  ],
+  "plate.bin": [
+   "app/public/data/plate.bin",
+   436824,
+   "691196ce0d6bd64f5685d2ecee2d7edeeb37b96560c5addb27151a988243f4b4"
+  ],
+  "close.json": [
+   "app/public/data/close.json",
+   2906,
+   "35ff9520eb11bd8b71e279a0e89e00d9653a3cb54a95e0bbd39c7b5a9332f637"
+  ],
+  "close.bin": [
+   "app/public/data/close.bin",
+   36120,
+   "5d76641f51b20262b94276bfd0db5e51a10b00ee6063fead62e952feb3044bde"
+  ],
+  "probe.json": [
+   "app/public/data/probe.json",
+   2305,
+   "835463d3aeb7958ee213d8dd5081d59f4a2867ead0191c75702802b1d34e2e96"
+  ],
+  "probe.bin": [
+   "app/public/data/probe.bin",
+   285228,
+   "118929a9815d8f23b299f0a58ced98cdcf069ba82ec5b11f0fa9c3d577354781"
+  ],
+  "label-embeddings.json": [
+   "app/public/data/label-embeddings.json",
+   135,
+   "97f722d30216bfc10acda44fe27fc635e52efa7a2d96f06a87137e06c03b5993"
+  ],
+  "label-embeddings.bin": [
+   "app/public/data/label-embeddings.bin",
+   555008,
+   "d76e146ff4b15df5502dbcd1d1d90fe2d052dd1bf7acaf1e4b525e4019dfcdb9"
+  ]
+ }
+}

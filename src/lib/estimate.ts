@@ -1,7 +1,14 @@
 import type { Nutrients } from './types'
 
-/** What Claude made of a photo. Null means it didn't give a number. */
-export interface Estimate { name: string; values: { [K in keyof Nutrients]: number | null } }
+/** What Claude or the photo scanner made of a photo. Null means it didn't give a number. */
+export interface Estimate {
+  name: string
+  values: { [K in keyof Nutrients]: number | null }
+  /** From the scanner: the foods and amounts it's going by. */
+  saw?: string
+  /** From the scanner: what else it might be. */
+  others?: Estimate[]
+}
 
 export const CLAUDE_MESSAGE = `I'll send photos of meals in this chat. For each one, estimate the whole meal as served. Start your reply with a code block laid out exactly like this:
 

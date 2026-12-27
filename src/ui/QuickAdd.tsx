@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { dayLabel } from '../lib/dates'
 import { saveEntry, savedFoods, saveMyFood } from '../lib/db'
+import type { Estimate } from '../lib/estimate'
 import { looksWrong, parseNumber } from '../lib/nutrition'
 import { MACROS, MEALS, NUTRIENT_KEYS, type Food, type Nutrients } from '../lib/types'
 import { Choice, LABEL, NumberField, Page, toast } from './bits'
@@ -16,6 +17,8 @@ export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 
   const [values, setValues] = useState(() =>
     Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, estimate ? String(estimate.values[k] ?? '') : !food || (k !== 'kcal' && food.unknown?.includes(k)) ? '' : String(food.per100[k])])) as Texts,
   )
+  const guesses = estimate?.saw ? [estimate, ...(estimate.others ?? [])] : []
+  const [guess, setGuess] = useState(estimate)
   const [errors, setErrors] = useState<Partial<Record<keyof Nutrients | 'name' | 'form', string>>>({})
   const saving = useRef(false)
 
@@ -25,6 +28,14 @@ export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 
   const type = (k: keyof Nutrients, v: string) => {
     setValues((o) => ({ ...o, [k]: v }))
     setErrors((o) => ({ ...o, [k]: undefined }))
+  }
+
+  /** The scanner's next likeliest dish, with its own numbers. */
+  const pick = (g: Estimate) => {
+    setGuess(g)
+    setName(g.name)
+    setValues(Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, String(g.values[k] ?? '')])) as Texts)
+    setErrors({})
   }
 
   const save = async (e: Event) => {
@@ -71,7 +82,20 @@ export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 
   return (
     <Page title={food ? 'Change this meal' : 'Quick add'}>
       <form onSubmit={save} noValidate>
-        {estimate && <p class="notice">This is Claude's guess from your photo. Change anything that looks off before you add it.</p>}
+        {guess?.saw && (
+          <>
+            <p class="notice">This is a rough guess from your photo: {guess.saw}. The macros can be well out, so change anything that looks off before you add it.</p>
+            {guesses.length > 1 && (
+              <>
+                <h2>Which is it?</h2>
+                <div class="guesses" role="group" aria-label="Which is it?">
+                  {guesses.map((g, i) => <button type="button" key={i} aria-pressed={g === guess} onClick={() => pick(g)}>{g.name}</button>)}
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {estimate && !estimate.saw && <p class="notice">This is Claude's guess from your photo. Change anything that looks off before you add it.</p>}
         <div class="field">
           <label for="q-name">What was it?</label>
           <input id="q-name" value={name} autocomplete="off" aria-invalid={!!errors.name} onInput={(e) => { setName(e.currentTarget.value); setErrors((o) => ({ ...o, name: undefined })) }} />

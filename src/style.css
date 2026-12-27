@@ -115,7 +115,7 @@ input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--
 .hint { margin-top: .5rem; }
 .empty { padding: 1rem 0; }
 .source { margin-top: 1.25rem; font-size: .9375rem; }
-.source a, .source .link { color: var(--text); }
+.hint a, .source a, .source .link { color: var(--text); }
 .notice { background: var(--soft); padding: .75rem; margin-top: 1rem; border-left: 4px solid var(--accent); }
 .today .notice { margin: 0 0 1rem; }
 form > h2 { margin-top: 1.5rem; }
@@ -123,7 +123,9 @@ form > h2 { margin-top: 1.5rem; }
 
 .choice { display: flex; background: var(--soft); border-radius: .375rem; padding: .1875rem; margin-top: .75rem; }
 .choice button { flex: 1; min-height: 2.75rem; padding: .25rem; border-radius: .25rem; font-size: .9375rem; }
-.choice button[aria-pressed='true'] { background: var(--text); color: var(--page); font-weight: 700; }
+.guesses { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.guesses button { min-height: 2.75rem; padding: .375rem .875rem; border-radius: .375rem; background: var(--soft); font-size: .9375rem; text-align: left; }
+.guesses button[aria-pressed='true'], .choice button[aria-pressed='true'] { background: var(--text); color: var(--page); font-weight: 700; }
 
 .options { display: grid; gap: .5rem; margin-top: .75rem; }
 .options button { text-align: left; padding: .75rem; min-height: 3.25rem; background: var(--soft); border-radius: .375rem; }

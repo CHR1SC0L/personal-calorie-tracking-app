@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite'
 
 const CSP = [
   "default-src 'self'",
@@ -9,7 +9,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob: mediastream:",
-  "connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org",
+  "connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://raw.githubusercontent.com",
 ].join('; ')
 
 /** Adds the content policy, and writes a service worker that knows every built file. */
@@ -41,5 +41,8 @@ function offline(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [offline()],
+  worker: { format: 'es' },
+  // The photo scanner brings its own small engine, so leave out the full 13 MB one.
+  resolve: { conditions: ['onnxruntime-web-use-extern-wasm', ...defaultClientConditions] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
 })

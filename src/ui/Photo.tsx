@@ -29,7 +29,7 @@ export function PhotoSetting() {
 
   return (
     <section class="block">
-      <button class="switch" role="switch" aria-checked={shown} onClick={flip}>Photo estimates<i /></button>
+      <button class="switch" role="switch" aria-checked={shown} onClick={flip}>Photo estimates with Claude<i /></button>
       {shown && (
         <>
           <ol class="steps">
