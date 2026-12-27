@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks'
 import { dayLabel } from '../lib/dates'
 import { deleteEntry, rememberFood, saveEntry } from '../lib/db'
-import { amountText, looksWrong, parseNumber, round1, scale } from '../lib/nutrition'
+import { amountText, looksWrong, parseNumber, pieces, plural, round1, scale } from '../lib/nutrition'
 import { MEALS, type Entry, type Food, type SavedFood } from '../lib/types'
 import { Choice, NumberField, NutrientTable, Page, toast } from './bits'
 import { builder, go, home, toBuilder, type Screen } from './nav'
 
+const capital = (t: string) => t[0].toUpperCase() + t.slice(1)
 const refresh = () => dispatchEvent(new Event('entries-changed'))
 const SOURCE = { off: 'Open Food Facts', basics: 'the built-in basics list', mine: 'your own label entry' }
 
@@ -17,7 +18,7 @@ export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s
   const start = entry?.amount ?? (part === undefined ? undefined : making?.parts[part]?.amount) ?? (food as SavedFood).lastAmount ?? serving ?? 100
   const [meal, setMeal] = useState(screen.meal)
   const [by, setBy] = useState<'amount' | 'servings'>(
-    food.whole || (serving && !entry && start === serving) ? 'servings' : 'amount',
+    food.whole || pieces(food, start) !== null || (serving && !entry && start === serving) ? 'servings' : 'amount',
   )
   // The exact amount in g or ml. The box shows it rounded, but only typing changes it.
   const [amount, setAmount] = useState(start)
@@ -89,12 +90,13 @@ export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s
     <Page title={food.name}>
       {food.brand && <p class="brand">{food.brand}</p>}
       <form onSubmit={save}>
-        <NumberField id="amount" label="How much" unit={food.whole ? (amount === 100 ? 'portion' : 'portions') : by === 'servings' ? `× ${round1(serving!)} ${food.unit}` : food.unit}
+        <NumberField id="amount" label="How much" unit={food.whole ? (amount === 100 ? 'portion' : 'portions') : by === 'servings' ? (food.piece ? plural(food.piece, amount / serving!) : `× ${round1(serving!)} ${food.unit}`) : food.unit}
           value={text} onInput={type} error={error} />
         {serving && !food.whole && (
           <Choice label="Measure in" options={['amount', 'servings'] as const} value={by} onPick={change}
-            name={(o) => (o === 'servings' ? 'Servings' : food.unit === 'ml' ? 'Millilitres' : 'Grams')} />
+            name={(o) => (o === 'servings' ? (food.piece ? capital(plural(food.piece, 2)) : 'Servings') : food.unit === 'ml' ? 'Millilitres' : 'Grams')} />
         )}
+        {food.piece && serving && <p class="hint">One {food.piece} is about {round1(serving)} {food.unit}.</p>}
         <NutrientTable values={scale(food.per100, amount)} />
         {!making && <Choice label="Meal" options={MEALS} value={meal} onPick={setMeal} />}
         {food.source !== 'basics' && looksWrong(food.per100, food.whole) && !food.unknown && !food.parts && editable && (

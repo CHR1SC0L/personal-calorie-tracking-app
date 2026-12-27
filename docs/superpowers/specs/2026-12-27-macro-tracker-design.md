@@ -75,3 +75,10 @@
 - When on, settings has the message to send Claude, and the add screen has "Paste from Claude". That opens quick add filled in, so the numbers are always checked before they're saved.
 - A reply without calories is refused. A macro Claude didn't give is left empty, never zero.
 - Dropped: calling Claude from the app (needs a paid key kept on the phone), and MCP (needs a server holding the log).
+
+## Added: basics you count
+
+- Common basics such as eggs, bread, fruit and bacon are shown and logged by the piece: "2 eggs", not 100 g. Grams are one tap away.
+- The weights are published ones: USDA household portions, and the usual weight printed on UK packs. They're listed with their sources in `src/data/pieces.ts`.
+- Foods whose size varies a lot, such as a chicken breast, stay in grams.
+- An amount that isn't a sensible count, such as 130 g of egg, is shown in grams.

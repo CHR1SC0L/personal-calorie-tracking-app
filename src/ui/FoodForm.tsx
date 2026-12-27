@@ -37,7 +37,7 @@ export function FoodForm({ screen }: { screen: Extract<Screen, { s: 'form' }> })
     const food: Food = {
       id: draft.source === 'mine' && draft.id ? draft.id : `mine:${crypto.randomUUID()}`,
       name: name.trim(), brand: brand.trim() || undefined, barcode: draft.barcode, unit,
-      serving: size ?? undefined, source: 'mine', pack: draft.pack,
+      serving: size ?? undefined, ...(size && draft.piece ? { piece: draft.piece } : {}), source: 'mine', pack: draft.pack,
       replaces: draft.source === 'basics' ? draft.id : draft.replaces, per100: numbers as Nutrients,
     }
     try {
@@ -77,7 +77,7 @@ export function FoodForm({ screen }: { screen: Extract<Screen, { s: 'form' }> })
               onInput={(v) => setValues((o) => ({ ...o, [k]: v }))} />
           ))}
         </div>
-        <NumberField id="f-serving" label="One serving (optional)" unit={unit} value={serving} onInput={setServing} error={errors.serving} />
+        <NumberField id="f-serving" label={draft.piece ? `One ${draft.piece} (optional)` : 'One serving (optional)'} unit={unit} value={serving} onInput={setServing} error={errors.serving} />
         {odd && <p class="notice">These don't add up. Check you've used kcal, not kJ, and the per 100 {unit} column. Alcohol is the exception.</p>}
         {errors.form && <p class="error" role="alert">{errors.form}</p>}
         <button class="primary wide" type="submit">Save food</button>

@@ -22,7 +22,7 @@ function isFood(v: any): v is Food {
   return (
     !!v && typeof v === 'object' && isStr(v.id) && isStr(v.name) && (v.unit === 'g' || v.unit === 'ml') &&
     ['off', 'basics', 'mine'].includes(v.source) && isNutrients(v.per100) &&
-    optional(v.brand, isStr) && optional(v.barcode, isStr) && optional(v.serving, isNum) && optional(v.pack, isStr) && optional(v.replaces, isStr) &&
+    optional(v.brand, isStr) && optional(v.barcode, isStr) && optional(v.serving, isNum) && optional(v.piece, isStr) && optional(v.pack, isStr) && optional(v.replaces, isStr) &&
     optional(v.whole, (w) => w === true) && optional(v.unknown, (u) => Array.isArray(u) && u.every((k) => MACROS.includes(k))) &&
     optional(v.parts, (p) => Array.isArray(p) && p.every((x) => !!x && typeof x === 'object' && isFood(x.food) && isNum(x.amount))) &&
     optional(v.lastUsed, isNum) && optional(v.lastAmount, isNum)

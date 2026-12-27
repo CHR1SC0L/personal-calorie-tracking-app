@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { loadBasics } from '../lib/basics'
+import { loadBasics, withPieces } from '../lib/basics'
 import { normaliseBarcode } from '../lib/barcode'
 import { dayLabel, shiftDay } from '../lib/dates'
 import { addEntries, deleteEntries, entriesBetween, foodByBarcode, getMealDraft, savedFoods, type MealDraft } from '../lib/db'
 import { pastMeals, type PastMeal } from '../lib/history'
 import { match } from '../lib/match'
-import { isComplete, total } from '../lib/nutrition'
+import { isComplete, round1, total } from '../lib/nutrition'
 import { OffError, search } from '../lib/off'
 import type { Food, FoodDraft, SavedFood } from '../lib/types'
 import { Icon, kcal, Page, toast } from './bits'
@@ -33,14 +33,17 @@ function autoWait(): number {
   return searches.length < AUTO_PER_MINUTE ? 0 : 60_000 - (now - searches[0])
 }
 
-function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
-  const k = food.per100.kcal
+/** Calories are for one, for foods that are counted. `basis` says what they're for, when the list is mixed. */
+function Row({ food, basis, onPick }: { food: FoodDraft; basis: boolean; onPick: () => void }) {
+  const one = food.piece ? food.serving : undefined
+  const k = food.per100.kcal === null ? null : (food.per100.kcal * (one ?? 100)) / 100
+  const per = one ? `1 ${food.piece}, ${round1(one)} ${food.unit}` : food.whole ? undefined : `100 ${food.unit}`
   return (
     <li>
       <button onClick={onPick}>
         <span class="name">{food.name}</span>
         <span class="value">{k === null ? '?' : kcal(k)}</span>
-        <span class="sub">{[food.brand, food.pack, food.whole && 'whole meal', !isComplete(food) && 'label values missing'].filter(Boolean).join(', ')}</span>
+        <span class="sub">{[basis && per, food.brand, food.pack, food.whole && 'whole meal', !isComplete(food) && 'label values missing'].filter(Boolean).join(', ')}</span>
       </button>
     </li>
   )
@@ -63,7 +66,7 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const [draft, setDraft] = useState<MealDraft>()
   const [past, setPast] = useState<PastMeal[]>([])
   const copying = useRef(false)
-  const [saved, setSaved] = useState<SavedFood[]>([])
+  const [stored, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
   const box = useRef<HTMLInputElement>(null)
   const run = useRef(0)
@@ -81,6 +84,7 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   }, [])
   useEffect(() => { screen.memo = { text, found } }, [text, found])
 
+  const saved = withPieces(stored, basics)
   const typed = text.trim()
   const meals = typed || making ? [] : saved.filter((f) => f.parts)
   const mine = typed ? match(saved, typed, 8) : saved.filter((f) => !meals.includes(f)).slice(0, 25)
@@ -165,8 +169,8 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const list = (title: string, foods: FoodDraft[], per = 'kcal per 100') =>
     foods.length > 0 && (
       <section class="results">
-        <header><h2>{title}</h2><span>{per}</span></header>
-        <ul class="rows">{foods.map((f) => <Row key={f.id} food={f} onPick={() => void pick(f)} />)}</ul>
+        <header><h2>{title}</h2><span>{foods.some((f) => f.piece) ? 'kcal' : per}</span></header>
+        <ul class="rows">{foods.map((f) => <Row key={f.id} food={f} basis={foods.some((x) => x.piece)} onPick={() => void pick(f)} />)}</ul>
       </section>
     )
 

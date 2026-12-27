@@ -1,12 +1,13 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadBasics } from '../src/lib/basics'
+import { PIECES } from '../src/data/pieces'
+import { loadBasics, withPieces } from '../src/lib/basics'
 import { fromBackup, toBackup } from '../src/lib/backup'
 import { normaliseBarcode } from '../src/lib/barcode'
 import { dayLabel, isDayKey, shiftDay } from '../src/lib/dates'
 import * as db from '../src/lib/db'
 import { match } from '../src/lib/match'
-import { amountText, energySplit, isComplete, looksWrong, mealFrom, parseNumber, scale, total } from '../src/lib/nutrition'
+import { amountText, energySplit, isComplete, looksWrong, mealFrom, parseNumber, pieces, plural, scale, total } from '../src/lib/nutrition'
 import { lookup, OffError, search, searchQuery, toDraft } from '../src/lib/off'
 import type { Entry, Food } from '../src/lib/types'
 
@@ -171,6 +172,33 @@ describe('built-in basics', () => {
       expect(match(all, q).length, q).toBeGreaterThan(0)
     expect(match(all, 'eggs')[0].name).toMatch(/^Eggs, chicken, whole/)
     expect(match(all, 'milk')[0].name).toMatch(/skimmed|whole/)
+  })
+})
+
+describe('foods you count', () => {
+  it('knows what one weighs, for real basics only', async () => {
+    const all = await loadBasics()
+    const ids = new Set(all.map((f) => f.id))
+    for (const [id, [name, grams]] of Object.entries(PIECES)) {
+      expect(ids.has(`basics:${id}`), `${id} ${name}`).toBe(true)
+      expect(grams, name).toBeGreaterThan(2)
+      expect(grams, name).toBeLessThan(300)
+    }
+    const egg = all.find((f) => /whole, poached/.test(f.name))!
+    expect(egg).toMatchObject({ piece: 'egg', serving: 50 })
+    expect(scale(egg.per100, egg.serving!).kcal).toBeCloseTo(74.5)
+    expect(all.find((f) => /^Chicken, breast/.test(f.name))!.piece).toBeUndefined()
+    // Saved before this existed.
+    const { piece: _p, serving: _s, ...old } = egg
+    expect(withPieces([{ ...old, lastAmount: 100 }, oats], all)).toEqual([{ ...egg, lastAmount: 100 }, oats])
+  })
+  it('says how many, unless it was weighed', () => {
+    const egg = { unit: 'g' as const, piece: 'egg', serving: 50 }
+    expect([50, 100, 25, 125, 130].map((n) => amountText(egg, n))).toEqual(['1 egg', '2 eggs', '0.5 egg', '2.5 eggs', '130 g'])
+    expect(amountText({ ...egg, piece: 'strawberry', serving: 12 }, 150)).toBe('150 g')
+    expect(pieces({ piece: 'biscuit', serving: 14.7 }, 3 * 14.7)).toBe(3)
+    expect(pieces({ serving: 50 }, 100)).toBeNull()
+    expect(['tomato', 'peach', 'strawberry', 'egg white'].map((p) => plural(p, 2))).toEqual(['tomatoes', 'peaches', 'strawberries', 'egg whites'])
   })
 })
 

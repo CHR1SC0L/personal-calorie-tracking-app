@@ -31,5 +31,6 @@ npm run build
 
 ## Food data
 
+- What one egg, slice or apple weighs: [USDA FoodData Central](https://fdc.nal.usda.gov) (public domain) and UK packs on Open Food Facts. The sources are noted in `src/data/pieces.ts`.
 - Packaged foods: [Open Food Facts](https://world.openfoodfacts.org), Open Database Licence. People add it by hand, so check anything that looks off.
 - Basics: [UK Composition of Foods Integrated Dataset 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid), © Crown copyright, Open Government Licence v3.0.

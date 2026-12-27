@@ -60,8 +60,25 @@ export function parseNumber(text: string): number | null {
   return Number(t)
 }
 
-/** "150 g", or "1 portion" for a meal logged as a whole. */
-export function amountText(food: Pick<Food, 'whole' | 'unit'>, amount: number): string {
+/** How many eggs, slices and so on an amount is. Null if it isn't counted, or was weighed instead. */
+export function pieces(food: Pick<Food, 'piece' | 'serving'>, amount: number): number | null {
+  if (!food.piece || !food.serving) return null
+  const n = Math.round((amount / food.serving) * 100) / 100
+  // A few halves, quarters or thirds are counted. Anything else came off the scales.
+  const part = Math.round((n % 1) * 100)
+  return n > 0 && Math.abs(n * food.serving - amount) < 0.01 * food.serving && (!part || (n < 5 && [25, 33, 50, 67, 75].includes(part))) ? n : null
+}
+
+export function plural(name: string, n: number): string {
+  if (n <= 1) return name
+  if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`
+  return name + (/(ch|sh|s|x|ato)$/.test(name) ? 'es' : 's')
+}
+
+/** "150 g", "2 eggs", or "1 portion" for a meal logged as a whole. */
+export function amountText(food: Pick<Food, 'whole' | 'unit' | 'piece' | 'serving'>, amount: number): string {
+  const count = pieces(food, amount)
+  if (count !== null) return `${count} ${plural(food.piece!, count)}`
   if (!food.whole) return `${(amount < 10 ? round1(amount) : Math.round(amount)).toLocaleString('en-GB')} ${food.unit}`
   const n = Math.round(amount) / 100
   return `${n} ${n === 1 ? 'portion' : 'portions'}`

@@ -20,6 +20,8 @@ export interface FoodInfo {
   unit: Unit
   /** Amount of one serving, in `unit`. */
   serving?: number
+  /** What one serving is, when it's something you'd count, such as "egg". */
+  piece?: string
   source: 'off' | 'basics' | 'mine'
   /** Pack size as printed, to tell similar products apart. */
   pack?: string
