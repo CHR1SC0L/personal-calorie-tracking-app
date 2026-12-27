@@ -7,7 +7,7 @@ import { dayLabel, isDayKey, shiftDay } from '../src/lib/dates'
 import * as db from '../src/lib/db'
 import { match } from '../src/lib/match'
 import { isComplete, looksWrong, parseNumber, scale, total } from '../src/lib/nutrition'
-import { lookup, OffError, search, toDraft } from '../src/lib/off'
+import { lookup, OffError, search, searchQuery, toDraft } from '../src/lib/off'
 import type { Entry, Food } from '../src/lib/types'
 
 const oats: Food = {
@@ -84,6 +84,21 @@ describe('Open Food Facts', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('x') }))
     await expect(lookup('3017624010701')).rejects.toBeInstanceOf(OffError)
   })
+  it('tries typed words as the brand', () => {
+    const q = searchQuery('My Protein impact whey')
+    expect(q).toContain('(my protein impact whey)')
+    expect(q).toContain('(brands:("xx:my-protein" OR "xx:myprotein") AND (impact whey))')
+    expect(searchQuery('whey myprotein')).toContain('(brands:("xx:myprotein") AND (whey))')
+    expect(searchQuery("Sainsbury's")).toContain('"xx:sainsbury-s"')
+    expect(searchQuery('beans OR (x) AND')).not.toMatch(/beans OR|x\) AND\)/)
+    expect(searchQuery(' "": ')).toBe('')
+  })
+  it('hides repeats and keeps UK results when the wider search fails', async () => {
+    const hit = (code: string, name: string) => ({ code, product_name: name, nutriments: { 'energy-kcal_100g': 400, proteins_100g: 80, carbohydrates_100g: 5, fat_100g: 6 } })
+    let n = 0
+    vi.stubGlobal('fetch', vi.fn(async () => (++n === 1 ? new Response(JSON.stringify({ hits: [hit('1', 'Whey'), hit('2', 'whey'), hit('3', 'Clear whey')] })) : new Response('', { status: 503 }))))
+    expect((await search('whey')).map((f) => f.id)).toEqual(['off:1', 'off:3'])
+  })
   it('searches UK first, then everywhere, without query syntax', async () => {
     const f = vi.fn(async (url: string) => {
       const q = new URL(url).searchParams.get('q')!
@@ -92,7 +107,7 @@ describe('Open Food Facts', () => {
     vi.stubGlobal('fetch', f)
     const r = await search('heinz: "beans" (x)')
     expect(r[0]).toMatchObject({ name: 'Beans', brand: 'Heinz' })
-    expect(new URL(f.mock.calls[1][0]).searchParams.get('q')).not.toMatch(/[:"()]/)
+    expect(new URL(f.mock.calls[1][0]).searchParams.get('q')).toBe(searchQuery('heinz beans x'))
   })
 })
 
@@ -107,6 +122,7 @@ describe('search results from the live service', () => {
     vi.unstubAllGlobals()
     expect(r.map((f) => f.brand)).toEqual(['Heinz', 'Waitrose'])
     expect(r[0].pack).toBe('415 g')
+    expect(toDraft({ code: '1', brands: ['xx:sainsbury-s'] })?.brand).toBe("Sainsbury's")
   })
 })
 

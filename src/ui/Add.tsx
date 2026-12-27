@@ -20,6 +20,16 @@ export const emptyFood = (name = '', barcode?: string): FoodDraft => ({
   id: '', name, barcode, unit: 'g', source: 'mine', per100: { kcal: null, protein: null, carbs: null, fat: null },
 })
 
+/** Times of recent automatic searches. The service allows about 10 searches a minute. */
+const autoSearches: number[] = []
+function mayAutoSearch(): boolean {
+  const now = Date.now()
+  while (autoSearches.length && now - autoSearches[0] > 60_000) autoSearches.shift()
+  if (autoSearches.length >= 4) return false
+  autoSearches.push(now)
+  return true
+}
+
 function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
   const k = food.per100.kcal
   return (
@@ -39,14 +49,14 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   const [online, setOnline] = useState<FoodDraft[] | null>(screen.memo?.online ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [loaded, setLoaded] = useState(false)
   const [saved, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
   const box = useRef<HTMLInputElement>(null)
   const run = useRef(0)
 
   useEffect(() => {
-    void savedFoods().then(setSaved, () => {})
-    void loadBasics().then(setBasics, () => {})
+    void Promise.all([savedFoods().then(setSaved, () => {}), loadBasics().then(setBasics, () => {})]).then(() => setLoaded(true))
     if (!screen.memo) box.current?.focus()
     return () => void run.current++
   }, [])
@@ -65,12 +75,24 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
     setBusy(false)
   }
 
-  const submit = async (e: Event) => {
+  const submit = (e: Event) => {
     e.preventDefault()
     if (!typed || busy) return
     const code = normaliseBarcode(typed)
     if (code) return go({ s: 'scan', meal, code })
     box.current?.blur()
+    void findPackaged()
+  }
+
+  // Nothing saved or built in matches: look online without being asked, once typing pauses.
+  const nothingHere = loaded && !mine.length && !plain.length
+  useEffect(() => {
+    if (!nothingHere || online || typed.length < 3 || !/\p{L}/u.test(typed)) return
+    const timer = setTimeout(() => { if (mayAutoSearch()) void findPackaged() }, 900)
+    return () => clearTimeout(timer)
+  }, [typed, nothingHere])
+
+  const findPackaged = async () => {
     const mineRun = ++run.current
     setBusy(true)
     setError('')
@@ -103,18 +125,18 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   return (
     <Page title={`Add to ${meal.toLowerCase()}`}>
       <form class="searchbox" role="search" onSubmit={submit}>
-        <input ref={box} type="search" enterkeyhint="search" autocomplete="off" aria-label="Food name or barcode number"
-          placeholder="Food name or barcode number" value={text} onInput={(e) => type(e.currentTarget.value)} />
+        <input ref={box} type="search" enterkeyhint="search" autocomplete="off" aria-label="Food, brand or barcode number"
+          placeholder="Food, brand or barcode number" value={text} onInput={(e) => type(e.currentTarget.value)} />
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
 
+      {typed && online === null && (
+        <button class="primary wide" disabled={busy} onClick={submit}>{busy ? 'Searching packaged foods…' : 'Search brands and packaged foods'}</button>
+      )}
+      {error && <p class="notice" role="alert">{error}</p>}
       {list(typed ? 'Your foods' : 'Recent', mine)}
       {!typed && !saved.length && <p class="empty">Foods you log show up here, so the second time is one tap.</p>}
       {list('Basics', plain)}
-      {typed && online === null && (
-        <button class="secondary wide" disabled={busy} onClick={submit}>{busy ? 'Searching…' : `Search packaged foods for “${typed}”`}</button>
-      )}
-      {error && <p class="notice" role="alert">{error}</p>}
       {online && list('Packaged foods', online)}
       {online?.length === 0 && <p class="empty">No packaged foods match “{typed}”.</p>}
       <button class="link wide" onClick={() => go({ s: 'form', meal, draft: emptyFood(typed) })}>Type a food in from its label</button>

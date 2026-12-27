@@ -40,20 +40,54 @@ export async function lookup(barcode: string): Promise<FoodDraft | null> {
   return toDraft({ ...body.product, code: barcode })
 }
 
-export async function search(text: string): Promise<FoodDraft[]> {
+/**
+ * The service looks for every word in the product name, so "myprotein impact whey" misses
+ * products called "Impact Whey" by Myprotein. This also tries the first or last words as the brand.
+ */
+export function searchQuery(text: string): string {
   // Keep words only, so punctuation can't be read as query syntax.
-  const words = text.replace(/[^\p{L}\p{N}%.\s]/gu, ' ').replace(/\b(AND|OR|NOT|TO)\b/g, (w) => w.toLowerCase()).trim()
-  if (!words) return []
+  const words = text.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}%.\s]/gu, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 8)
+  if (!words.length) return ''
+  const options = [`(${words.join(' ')})`]
+  const byBrand = (brand: string[], rest: string[]) => {
+    const names = new Set([brand.join('-'), brand.join('')])
+    const last = brand[brand.length - 1]
+    // Sainsbury's is stored as sainsbury-s.
+    if (last.length > 3 && last.endsWith('s')) names.add([...brand.slice(0, -1), last.slice(0, -1), 's'].join('-'))
+    const tags = [...names].map((n) => `"xx:${n}"`).join(' OR ')
+    options.push(`(brands:(${tags})${rest.length ? ` AND (${rest.join(' ')})` : ''})`)
+  }
+  for (let n = 1; n <= Math.min(3, words.length); n++) {
+    byBrand(words.slice(0, n), words.slice(n))
+    if (n < words.length) byBrand(words.slice(-n), words.slice(0, -n))
+  }
+  return `(${options.join(' OR ')})`
+}
+
+const ENOUGH = 8
+
+export async function search(text: string): Promise<FoodDraft[]> {
+  const query = searchQuery(text)
+  if (!query) return []
   const run = async (q: string) => {
-    const params = new URLSearchParams({ q, langs: 'en', page_size: '30', fields: FIELDS })
+    const params = new URLSearchParams({ q, langs: 'en', page_size: '50', fields: FIELDS })
     const { body } = await getJson(`https://search.openfoodfacts.org/search?${params}`)
     if (!Array.isArray(body?.hits)) throw new OffError('failed')
-    const foods = (body.hits as OffProduct[]).map(toDraft).filter((f): f is FoodDraft => f !== null && f.name !== '')
-    // Many hits have no nutrition values; put the usable ones first.
-    return [...foods.filter(isComplete), ...foods.filter((f) => !isComplete(f))]
+    return (body.hits as OffProduct[]).map(toDraft).filter((f): f is FoodDraft => f !== null && f.name !== '')
   }
-  const uk = await run(`${words} countries:"en:united-kingdom"`)
-  return uk.length ? uk : run(words)
+  const found = await run(`${query} AND countries:"en:united-kingdom"`)
+  // Few UK matches: add the rest of the world, but keep the UK ones if that fails.
+  if (found.length < ENOUGH) found.push(...(await run(query).catch((e) => { if (found.length) return []; throw e })))
+
+  const seen = new Set<string>()
+  const foods = found.filter((f) => {
+    const same = JSON.stringify([f.name.toLowerCase(), f.brand?.toLowerCase(), f.per100])
+    if (seen.has(f.id) || seen.has(same)) return false
+    seen.add(f.id).add(same)
+    return true
+  })
+  // Many hits have no nutrition values; put the usable ones first.
+  return [...foods.filter(isComplete), ...foods.filter((f) => !isComplete(f))]
 }
 
 function str(v: unknown): string {
@@ -76,7 +110,7 @@ function brandOf(v: unknown): string | undefined {
   const first = str(v).split(',')[0].trim()
   const tag = /^[a-z]{2}:(.+)$/.exec(first)
   if (!tag) return first || undefined
-  const words = tag[1].replace(/-/g, ' ')
+  const words = tag[1].replace(/-s(?=-|$)/g, "'s").replace(/-/g, ' ')
   return words === words.toLowerCase() ? words.replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase()) : words
 }
 
