@@ -4,8 +4,8 @@ import { entriesBetween, getTargets, getUnits, weights, type Units } from '../li
 import { week } from '../lib/history'
 import { REFERENCE_INTAKE, round1 } from '../lib/nutrition'
 import type { Weight } from '../lib/progress'
-import { MACROS, type Entry, type Nutrients } from '../lib/types'
-import { grams, Icon, kcal, LABEL, Page } from './bits'
+import { type Entry, type Nutrients } from '../lib/types'
+import { grams, Icon, kcal, Macros, Page } from './bits'
 import { home } from './nav'
 
 const W = 360
@@ -93,16 +93,7 @@ export function WeekScreen({ today, onDay }: { today: string; onDay: (d: string)
               {gap === 0 ? 'Right on' : `${kcal(Math.abs(gap))} ${gap < 0 ? 'under' : 'over'}`} your {kcal(target.kcal)} target. {logged === 7 ? 'All 7 days logged.' : `Average of the ${logged === 1 ? 'one day' : `${logged} days`} you logged.`}
             </p>
           </section>
-          <section class="macros" aria-label="Average macros">
-            {MACROS.map((k) => (
-              <div class={k} key={k}>
-                <h2>{LABEL[k]}</h2>
-                <p class="amount"><strong>{Math.round(average[k])}</strong> of {Math.round(target[k])} g</p>
-                <div class="track"><i style={{ transform: `scaleX(${target[k] ? Math.min(average[k] / target[k], 1) : 0})` }} /></div>
-                <p class="rest">a day</p>
-              </div>
-            ))}
-          </section>
+          <Macros eaten={average} target={target} rest="a day" />
           {ready.entries.some((e) => e.food.unknown?.length) && <p class="notice">Some macros weren't entered on these days, so the real averages are higher.</p>}
           <Bars key={end} days={days} target={target.kcal} today={today} />
         </>

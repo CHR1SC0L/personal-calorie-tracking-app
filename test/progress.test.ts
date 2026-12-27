@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { openDB } from 'idb'
 import { describe, expect, it } from 'vitest'
 import { fromBackup, toBackup } from '../src/lib/backup'
-import { best, changeSince, exercises, history, ticks, type Lift } from '../src/lib/progress'
+import { best, changeSince, exercises, history, perSide, ticks, type Lift } from '../src/lib/progress'
 
 const lift = (day: string, kg: number, reps: number, name = 'Bench press', at = 0): Lift => ({ id: `${name}${day}${kg}${reps}${at}`, name, day, kg, reps, at })
 
@@ -28,6 +28,12 @@ describe('personal records', () => {
     const l = [{ ...lift('2026-12-01', 30, 10), id: 'a' }, { ...lift('2026-12-02', 30, 10), id: 'b', sets: 3 }, { ...lift('2026-12-03', 30, 9), id: 'c', sets: 5 }]
     expect(history(l).map((x) => [x.id, x.record])).toEqual([['c', false], ['b', true], ['a', true]])
     expect(best([...l, lift('2026-12-04', 32, 6)])!.kg).toBe(32)
+  })
+  it('works out the plates for each side', () => {
+    expect(perSide(90)).toEqual({ plates: [25, 10], left: 0 })
+    expect(perSide(142.5)).toEqual({ plates: [25, 25, 10, 1.25], left: 0 })
+    expect(perSide(61).left).toBe(0.5)
+    expect(perSide(15).plates).toEqual([])
   })
   it('counts reps for bodyweight exercises', () => {
     expect(best([lift('2026-12-01', 0, 8, 'Pull-up'), lift('2026-12-02', 0, 11, 'Pull-up')])!.reps).toBe(11)

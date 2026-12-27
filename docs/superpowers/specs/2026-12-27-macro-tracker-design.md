@@ -60,3 +60,10 @@
 
 - Last 7 days: average calories and macros against the targets, a bar for each day, and the weight change over the same days. Only logged days count towards the average, and today is left out until it's over. Earlier weeks are one tap back.
 - Copying: the add screen offers the last three different versions of that meal from the past 30 days. One tap copies all of it, with undo.
+
+## Added: a second look
+
+- Settings has two looks. "Price sticker" is the first and the default. "Barbell" has its own layout, type, colours and navigation. The choice is remembered on the phone.
+- Barbell shows the day's calories as plates on a bar, sized by the calories from each macro, with a marker at the target. A grey plate is calories the macros don't explain.
+- Days are picked from a strip. A barbell lift's PR shows the plates for each side of a 20 kg bar.
+- `src/barbell.css` holds its styles, all scoped to `data-look`. Both looks share every screen's logic.

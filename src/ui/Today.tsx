@@ -3,7 +3,9 @@ import { dayLabel, shiftDay } from '../lib/dates'
 import { entriesFor, getTargets } from '../lib/db'
 import { amountText, REFERENCE_INTAKE, scale, total } from '../lib/nutrition'
 import { MEALS, type Entry, type Meal, type Nutrients } from '../lib/types'
-import { Icon, kcal, LABEL } from './bits'
+import { DayStrip, LoadedBar } from './Barbell'
+import { Icon, kcal, Macros } from './bits'
+import { useLook } from './look'
 import { go } from './nav'
 
 /** Deterministic bar pattern, 95 units wide like a real EAN-13. */
@@ -32,7 +34,7 @@ function Barcode({ part }: { part: number }) {
   )
 }
 
-function mealNow(): Meal {
+export function mealNow(): Meal {
   const h = new Date().getHours()
   if (h >= 4 && h < 11) return 'Breakfast'
   if (h >= 11 && h < 15) return 'Lunch'
@@ -43,6 +45,7 @@ function mealNow(): Meal {
 export function Today({ day, today, onDay }: { day: string; today: string; onDay: (d: string) => void }) {
   const [data, setData] = useState<{ day: string; entries: Entry[]; targets?: Nutrients } | null>(null)
   const [failed, setFailed] = useState(false)
+  const barbell = useLook() === 'barbell'
 
   useEffect(() => {
     let live = true
@@ -69,35 +72,26 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
   return (
     <main class="today">
       <header class="bar">
-        <button class="round" aria-label="Previous day" onClick={() => onDay(shiftDay(day, -1))}><Icon name="back" /></button>
+        {!barbell && <button class="round" aria-label="Previous day" onClick={() => onDay(shiftDay(day, -1))}><Icon name="back" /></button>}
         <h1 aria-live="polite">{dayLabel(day, today)}</h1>
-        <button class="round" aria-label="Next day" onClick={() => onDay(shiftDay(day, 1))}><Icon name="next" /></button>
+        {!barbell && <button class="round" aria-label="Next day" onClick={() => onDay(shiftDay(day, 1))}><Icon name="next" /></button>}
         {day !== today && <button class="link" onClick={() => onDay(today)}>Go to today</button>}
-        <button class="round end" aria-label="Targets and backup" onClick={() => go({ s: 'settings' })}><Icon name="sliders" /></button>
+        <button class="round end" aria-label="Settings" onClick={() => go({ s: 'settings' })}><Icon name="sliders" /></button>
       </header>
+      {barbell && <DayStrip day={day} today={today} target={target.kcal} onDay={onDay} />}
 
       {failed && <p class="notice">Your log couldn't be opened. Close the app fully and open it again.</p>}
 
       <section class="sticker" aria-label="Calories">
+        {barbell && <LoadedBar key={day} eaten={eaten} target={target.kcal} />}
         <p class="left"><strong>{kcal(Math.abs(left))}</strong> <span>kcal {left < 0 ? 'over' : 'left'}</span></p>
-        <Barcode part={target.kcal ? eaten.kcal / target.kcal : 0} />
+        {!barbell && <Barcode part={target.kcal ? eaten.kcal / target.kcal : 0} />}
         <p class="of">{kcal(eaten.kcal)} eaten of {kcal(target.kcal)}</p>
       </section>
 
-      <section class="macros" aria-label="Macros">
-        {(['protein', 'carbs', 'fat'] as const).map((k) => {
-          const rest = Math.round(target[k]) - Math.round(eaten[k])
-          return (
-            <div class={k} key={k}>
-              <h2>{LABEL[k]}</h2>
-              <p class="amount"><strong>{Math.round(eaten[k])}</strong> of {Math.round(target[k])} g</p>
-              <div class="track"><i style={{ transform: `scaleX(${target[k] ? Math.min(eaten[k] / target[k], 1) : 0})` }} /></div>
-              <p class="rest">{Math.abs(rest)} g {rest < 0 ? 'over' : 'left'}</p>
-            </div>
-          )
-        })}
-      </section>
+      <Macros eaten={eaten} target={target} />
 
+      {barbell && <button class="find" onClick={() => go({ s: 'add', meal: mealNow() })}><Icon name="search" />What did you eat?</button>}
       <button class="more" onClick={() => go({ s: 'week' })}>Last 7 days<Icon name="next" /></button>
 
       {short.length > 0 && (
@@ -110,6 +104,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
         </p>
       )}
 
+      <div class="meals">
       {MEALS.map((meal) => {
         const list = entries.filter((e) => e.meal === meal)
         return (
@@ -135,11 +130,12 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
           </section>
         )
       })}
+      </div>
 
-      <nav class="dock">
+      {!barbell && <nav class="dock">
         <button class="primary" onClick={() => go({ s: 'scan', meal: mealNow() })}><Icon name="scan" />Scan barcode</button>
         <button class="secondary" onClick={() => go({ s: 'add', meal: mealNow() })}><Icon name="search" />Search</button>
-      </nav>
+      </nav>}
     </main>
   )
 }

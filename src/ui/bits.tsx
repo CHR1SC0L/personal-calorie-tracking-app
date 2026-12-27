@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
-import { NUTRIENT_KEYS, type Nutrients } from '../lib/types'
+import { MACROS, NUTRIENT_KEYS, type Nutrients } from '../lib/types'
 import { round1 } from '../lib/nutrition'
 import { back } from './nav'
 
@@ -40,6 +40,26 @@ export function Page({ title, children }: { title: string; children: ComponentCh
       </header>
       {children}
     </main>
+  )
+}
+
+/** Eaten against target. `rest` replaces the "left" line under each one. */
+export function Macros({ eaten, target, rest }: { eaten: Nutrients; target: Nutrients; rest?: string }) {
+  return (
+    <section class="macros" aria-label="Macros">
+      {MACROS.map((k) => {
+        const left = Math.round(target[k]) - Math.round(eaten[k])
+        const part = target[k] ? Math.min(eaten[k] / target[k], 1) : 0
+        return (
+          <div class={k} key={k} style={{ '--part': part }}>
+            <h2>{LABEL[k]}</h2>
+            <p class="amount"><strong>{Math.round(eaten[k])}</strong> of {Math.round(target[k])} g</p>
+            <div class="track"><i style={{ transform: `scaleX(${part})` }} /></div>
+            <p class="rest">{rest ?? `${Math.abs(left)} g ${left < 0 ? 'over' : 'left'}`}</p>
+          </div>
+        )
+      })}
+    </section>
   )
 }
 

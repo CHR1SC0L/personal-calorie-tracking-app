@@ -24,6 +24,17 @@ export function total(entries: Pick<Entry, 'food' | 'amount'>[]): Nutrients {
   return sum
 }
 
+/** Where the calories came from. Adds up to `kcal`; `other` is alcohol, or macros nobody entered. */
+export function energySplit(n: Nutrients): { protein: number; carbs: number; fat: number; other: number } {
+  const from = { protein: n.protein * 4, carbs: n.carbs * 4, fat: n.fat * 9 }
+  const sum = from.protein + from.carbs + from.fat
+  const rest = n.kcal - sum
+  // Labels are rounded, so a small gap means nothing.
+  const other = rest > n.kcal * 0.05 ? rest : 0
+  const f = sum ? (n.kcal - other) / sum : 0
+  return { protein: from.protein * f, carbs: from.carbs * f, fat: from.fat * f, other }
+}
+
 /** One item made from several foods. An amount of 100 is the whole thing. */
 export function mealFrom(id: string, name: string, parts: Part[]): Food {
   const unknown = MACROS.filter((k) => parts.some((p) => p.food.unknown?.includes(k)))

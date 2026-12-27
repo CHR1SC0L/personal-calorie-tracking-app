@@ -1,6 +1,7 @@
 import { render } from 'preact'
 import '@fontsource-variable/archivo/wdth.css'
 import './style.css'
+import './barbell.css'
 import { App } from './ui/App'
 
 render(<App />, document.getElementById('app')!)

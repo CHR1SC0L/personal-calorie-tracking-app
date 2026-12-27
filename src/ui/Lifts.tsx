@@ -4,7 +4,9 @@ import { deleteLift, lifts, saveLift } from '../lib/db'
 import { parseNumber } from '../lib/nutrition'
 import { beats, exercises, history, nameKey, type Exercise, type Lift } from '../lib/progress'
 import { DateField, Icon, NumberField, Page, toast } from './bits'
+import { PlatesFor } from './Barbell'
 import { LineChart } from './LineChart'
+import { useLook } from './look'
 import { go, type Screen } from './nav'
 
 const COMMON = ['Bench press', 'Dumbbell press', 'Squat', 'Deadlift', 'Overhead press', 'Barbell row', 'Pull-up']
@@ -130,6 +132,7 @@ export function LiftsScreen({ today }: { today: string }) {
 export function LiftScreen({ screen, today }: { screen: Extract<Screen, { s: 'lift' }>; today: string }) {
   const { list, failed, load } = useLifts()
   const all = exercises(list ?? [])
+  const barbell = useLook() === 'barbell'
   const mine = all.find((e) => nameKey(e.name) === nameKey(screen.name))
 
   const remove = async (l: Lift) => {
@@ -152,6 +155,7 @@ export function LiftScreen({ screen, today }: { screen: Extract<Screen, { s: 'li
       {failed && <p class="notice">{FAILED}</p>}
       {mine && (
         <section class="sticker" aria-label="Personal record">
+          {barbell && <PlatesFor key={mine.best.kg} name={mine.name} kg={mine.best.kg} />}
           <p class="left"><strong>{num(mine.best.kg || mine.best.reps)}</strong> <span>{mine.best.kg ? `kg for ${work(mine.best)}` : `reps${(mine.best.sets ?? 1) > 1 ? ` for ${mine.best.sets} sets` : ''}, bodyweight`}</span></p>
           <p class="of">PR set {dayLabel(mine.best.day, today) === 'Today' ? 'today' : dayLabel(mine.best.day, today) === 'Yesterday' ? 'yesterday' : `on ${dayLabel(mine.best.day, today)}`}</p>
         </section>

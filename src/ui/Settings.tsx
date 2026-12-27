@@ -5,12 +5,25 @@ import { getTargets, lastBackup, mergeEverything, readEverything, setLastBackup,
 import { parseNumber, REFERENCE_INTAKE } from '../lib/nutrition'
 import { NUTRIENT_KEYS, type Nutrients } from '../lib/types'
 import { kcal, LABEL, NumberField, Page, toast } from './bits'
+import { LOOKS, setLook, useLook, type Look } from './look'
 import { go, home } from './nav'
 
 type Texts = Record<keyof Nutrients, string>
 const texts = (n: Nutrients) => Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, String(n[k])])) as Texts
 
+const PREVIEW: Record<Look, { name: string; art: preact.JSX.Element }> = {
+  sticker: {
+    name: 'Price sticker',
+    art: <><path fill="#fff" d="M0 0h150v96H0z" /><path fill="#ffd400" d="M0 14h150v46H0z" /><path d="M10 22h9v16h-9zM22 22h9v16h-9zM34 22h9v16h-9zM10 44h3v10h-3zM16 44h8v10h-8zM28 44h4v10h-4zM36 44h10v10H36zM50 44h3v10h-3z" /><path opacity=".25" d="M58 44h8v10h-8zM70 44h3v10h-3zM78 44h10v10H78zM92 44h4v10h-4zM100 44h8v10h-8zM112 44h3v10h-3zM120 44h10v10h-10zM134 44h6v10h-6z" /><path fill="#c2185b" d="M10 74h36v6H10z" /><path fill="#0b62c4" d="M57 74h36v6H57z" /><path fill="#00796b" d="M104 74h36v6h-36z" /></>,
+  },
+  barbell: {
+    name: 'Barbell',
+    art: <><path fill="#dff0ea" d="M0 0h150v96H0z" /><path fill="#93adae" d="M0 29h144v6H0zM8 22h6v20H8z" /><rect fill="#d8362f" x="16" y="10" width="34" height="44" rx="5" /><rect fill="#1f6fe0" x="52" y="10" width="28" height="44" rx="5" /><rect fill="#e8a800" x="82" y="10" width="18" height="44" rx="5" /><path fill="#0b2e33" d="M124 6h3v52h-3z" /><g fill="none" stroke-width="5"><circle stroke="#d8362f" cx="32" cy="78" r="10" /><circle stroke="#1f6fe0" cx="75" cy="78" r="10" /><circle stroke="#e8a800" cx="118" cy="78" r="10" /></g></>,
+  },
+}
+
 export function Settings() {
+  const look = useLook()
   const [values, setValues] = useState<Texts | null>(null)
   const [errors, setErrors] = useState<Partial<Texts>>({})
   const [backedUp, setBackedUp] = useState<number>()
@@ -23,7 +36,7 @@ export function Settings() {
     void lastBackup().then(setBackedUp, () => {})
   }, [])
 
-  if (!values) return <Page title="Targets and backup">{null}</Page>
+  if (!values) return <Page title="Settings">{null}</Page>
   const n = (k: keyof Nutrients) => parseNumber(values[k])
   const fromMacros = (n('protein') ?? 0) * 4 + (n('carbs') ?? 0) * 4 + (n('fat') ?? 0) * 9
 
@@ -93,7 +106,7 @@ export function Settings() {
   }
 
   return (
-    <Page title="Targets and backup">
+    <Page title="Settings">
       <form onSubmit={save} noValidate>
         <h2>Daily targets</h2>
         <button type="button" class="secondary wide" onClick={() => go({ s: 'calculator' })}>Work them out for me</button>
@@ -106,6 +119,17 @@ export function Settings() {
         <p class="hint">Those macros come to {kcal(fromMacros)} kcal.</p>
         <button class="primary wide" type="submit">Save targets</button>
       </form>
+
+      <section class="block">
+        <h2>Look</h2>
+        <div class="looks" role="group" aria-label="Look">
+          {LOOKS.map((l) => (
+            <button key={l} aria-pressed={l === look} onClick={() => setLook(l)}>
+              <svg viewBox="0 0 150 96" aria-hidden="true">{PREVIEW[l].art}</svg>{PREVIEW[l].name}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section class="block">
         <h2>Backup</h2>

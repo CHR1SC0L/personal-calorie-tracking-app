@@ -6,7 +6,7 @@ import { normaliseBarcode } from '../src/lib/barcode'
 import { dayLabel, isDayKey, shiftDay } from '../src/lib/dates'
 import * as db from '../src/lib/db'
 import { match } from '../src/lib/match'
-import { amountText, isComplete, looksWrong, mealFrom, parseNumber, scale, total } from '../src/lib/nutrition'
+import { amountText, energySplit, isComplete, looksWrong, mealFrom, parseNumber, scale, total } from '../src/lib/nutrition'
 import { lookup, OffError, search, searchQuery, toDraft } from '../src/lib/off'
 import type { Entry, Food } from '../src/lib/types'
 
@@ -38,6 +38,17 @@ describe('nutrition', () => {
     expect(amountText(oats, 150)).toBe('150 g')
     expect(looksWrong({ kcal: 1200, protein: 60, carbs: 120, fat: 50 }, true)).toBe(false)
     expect(looksWrong({ kcal: 5000, protein: 60, carbs: 120, fat: 50 }, true)).toBe(true) // kJ off the menu
+  })
+  it('splits calories by macro, always adding up', () => {
+    const add = (s: ReturnType<typeof energySplit>) => s.protein + s.carbs + s.fat + s.other
+    const normal = energySplit({ kcal: 500, protein: 40, carbs: 50, fat: 15 }) // macros come to 495
+    expect(normal.other).toBe(0)
+    expect(add(normal)).toBeCloseTo(500)
+    const beer = energySplit({ kcal: 200, protein: 2, carbs: 15, fat: 0 })
+    expect(beer.other).toBeCloseTo(132)
+    expect(add(beer)).toBeCloseTo(200)
+    expect(add(energySplit({ kcal: 300, protein: 0, carbs: 0, fat: 0 }))).toBe(300)
+    expect(add(energySplit({ kcal: 0, protein: 0, carbs: 0, fat: 0 }))).toBe(0)
   })
   it('adds foods up into one meal', () => {
     const milk = { ...oats, id: 'm', name: 'Milk', unit: 'ml' as const, per100: { kcal: 50, protein: 3.5, carbs: 5, fat: 1.8 } }

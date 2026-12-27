@@ -28,6 +28,19 @@ const inOrder = (a: Lift, b: Lift) => a.day.localeCompare(b.day) || a.at - b.at
 /** Heavier wins, then more reps, then more sets. */
 export const beats = (a: Lift, b: Lift) => (a.kg - b.kg || a.reps - b.reps || (a.sets ?? 1) - (b.sets ?? 1)) > 0
 
+/** Plates for each side of a 20 kg bar, heaviest first. `left` is what plates can't make up. */
+export function perSide(kg: number): { plates: number[]; left: number } {
+  let left = Math.max(0, (kg - 20) / 2)
+  const plates: number[] = []
+  for (const p of [25, 20, 15, 10, 5, 2.5, 1.25]) {
+    while (left >= p - 1e-9) {
+      plates.push(p)
+      left -= p
+    }
+  }
+  return { plates, left: Math.round(left * 100) / 100 }
+}
+
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** The one nothing else beats. */
