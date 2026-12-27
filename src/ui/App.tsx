@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { dayKey } from '../lib/dates'
 import { Add } from './Add'
 import { Toasts } from './bits'
+import { Calculator } from './Calculator'
 import { FoodForm } from './FoodForm'
 import { FoodScreen } from './FoodScreen'
 import { useScreen } from './nav'
@@ -40,6 +41,7 @@ export function App() {
       case 'scan': return <Scan key={key} screen={screen} />
       case 'food': return <FoodScreen key={`${key}-${screen.food.id}`} screen={screen} day={day} today={today} />
       case 'form': return <FoodForm key={key} screen={screen} />
+      case 'calculator': return <Calculator key={key} />
       case 'settings': return <Settings key={key} />
     }
   }

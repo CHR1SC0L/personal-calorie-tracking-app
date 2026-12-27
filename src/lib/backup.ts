@@ -1,3 +1,4 @@
+import { isProfile } from './allowance'
 import type { Everything } from './db'
 import { isDayKey } from './dates'
 import { MEALS, NUTRIENT_KEYS, type Entry, type Food, type Nutrients } from './types'
@@ -44,5 +45,6 @@ export function fromBackup(text: string): Everything {
   if (!Array.isArray(d.entries) || !d.entries.every(isEntry)) throw new Error('damaged')
   if (!Array.isArray(d.foods) || !d.foods.every(isFood)) throw new Error('damaged')
   if (!optional(d.targets, isNutrients)) throw new Error('damaged')
-  return { entries: d.entries, foods: d.foods, targets: d.targets }
+  if (!optional(d.profile, isProfile)) throw new Error('damaged')
+  return { entries: d.entries, foods: d.foods, targets: d.targets, profile: d.profile }
 }

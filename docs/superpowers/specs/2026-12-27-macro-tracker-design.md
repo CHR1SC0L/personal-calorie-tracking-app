@@ -28,3 +28,11 @@
 - Vite, TypeScript, Preact; IndexedDB for storage; ZXing (WebAssembly, bundled) for scanning, because Safari has no built-in barcode reader.
 - A log entry keeps its own copy of the food, so fixing a food later does not rewrite history.
 - Energy is kcal. If only kJ is given, convert (kJ / 4.184). If energy or a macro is missing, the user is asked to fill it in.
+
+## Added: target calculator
+
+- Resting energy from Mifflin-St Jeor, times a conventional activity factor (1.2, 1.375, 1.55, 1.725). Adults only.
+- Goal: lose fat (-500 kcal), maintain, build muscle (+250 kcal). A cut never goes under 1,500 kcal (men) or 1,200 kcal (women), and isn't offered below a BMI of 18.5.
+- Protein for someone who lifts: 1.8 g per kg, or 2 g per kg when losing fat, within the ISSN's 1.4-2.0 range. Weight past a BMI of 30 isn't counted.
+- Fat is 25% of calories; carbs are the rest. Every target can still be edited by hand.
+- The details are saved on the phone and included in backups.

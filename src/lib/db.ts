@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import type { Profile } from './allowance'
 import type { Entry, Food, Nutrients, SavedFood } from './types'
 
 interface Schema extends DBSchema {
@@ -77,6 +78,18 @@ export async function setTargets(t: Nutrients): Promise<void> {
   await (await db()).put('settings', t, 'targets')
 }
 
+export async function getProfile(): Promise<Profile | undefined> {
+  return (await (await db()).get('settings', 'profile')) as Profile | undefined
+}
+
+/** Saves worked-out targets with the details they came from. */
+export async function savePlan(profile: Profile, targets: Nutrients): Promise<void> {
+  const tx = (await db()).transaction('settings', 'readwrite')
+  tx.store.put(profile, 'profile')
+  tx.store.put(targets, 'targets')
+  await tx.done
+}
+
 export async function lastBackup(): Promise<number | undefined> {
   return (await (await db()).get('settings', 'lastBackup')) as number | undefined
 }
@@ -89,11 +102,12 @@ export interface Everything {
   entries: Entry[]
   foods: SavedFood[]
   targets?: Nutrients
+  profile?: Profile
 }
 
 export async function readEverything(): Promise<Everything> {
   const d = await db()
-  return { entries: await d.getAll('entries'), foods: await d.getAll('foods'), targets: await getTargets() }
+  return { entries: await d.getAll('entries'), foods: await d.getAll('foods'), targets: await getTargets(), profile: await getProfile() }
 }
 
 /** Adds to what's there. Matching ids are overwritten; nothing is removed. All or nothing. */
@@ -102,5 +116,6 @@ export async function mergeEverything(data: Everything): Promise<void> {
   for (const e of data.entries) tx.objectStore('entries').put(e)
   for (const f of data.foods) tx.objectStore('foods').put(f)
   if (data.targets) tx.objectStore('settings').put(data.targets, 'targets')
+  if (data.profile) tx.objectStore('settings').put(data.profile, 'profile')
   await tx.done
 }

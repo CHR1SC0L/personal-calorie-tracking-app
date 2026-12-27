@@ -98,7 +98,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
 
       {data && !data.targets && (
         <p class="notice">
-          These targets are the standard adult amounts printed on UK packs. <button class="link" onClick={() => go({ s: 'settings' })}>Set your own</button>
+          These targets are the standard adult amounts printed on UK packs. <button class="link" onClick={() => go({ s: 'calculator' })}>Work out yours</button>
         </p>
       )}
 

@@ -115,6 +115,13 @@ form > h2 { margin-top: 1.5rem; }
 .choice button { flex: 1; min-height: 2.75rem; padding: .25rem; border-radius: .25rem; font-size: .9375rem; }
 .choice button[aria-pressed='true'] { background: var(--text); color: var(--page); font-weight: 700; }
 
+.options { display: grid; gap: .5rem; margin-top: .75rem; }
+.options button { text-align: left; padding: .75rem; min-height: 3.25rem; background: var(--soft); border-radius: .375rem; }
+.options strong, .options span { display: block; }
+.options span { font-size: .875rem; color: var(--quiet); }
+.options button[aria-pressed='true'] { background: var(--text); color: var(--page); }
+.options button[aria-pressed='true'] span { color: inherit; }
+
 .nutrients { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: 1.25rem 0 .5rem; }
 .nutrients dt { font-size: .875rem; color: var(--c, var(--quiet)); font-weight: 600; }
 .nutrients dd { margin: 0; font-size: 1.5rem; font-weight: 750; font-stretch: 78%; font-variant-numeric: tabular-nums; white-space: nowrap; }

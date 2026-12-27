@@ -8,6 +8,7 @@ export type Screen =
   | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry }
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry }
   | { s: 'settings' }
+  | { s: 'calculator' }
 
 // The phone's own back button and swipe work because each screen is a history step.
 let stack: Screen[] = [{ s: 'today' }]

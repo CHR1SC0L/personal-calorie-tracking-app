@@ -5,7 +5,7 @@ import { getTargets, lastBackup, mergeEverything, readEverything, setLastBackup,
 import { parseNumber, REFERENCE_INTAKE } from '../lib/nutrition'
 import { NUTRIENT_KEYS, type Nutrients } from '../lib/types'
 import { kcal, LABEL, NumberField, Page, toast } from './bits'
-import { home } from './nav'
+import { go, home } from './nav'
 
 type Texts = Record<keyof Nutrients, string>
 const texts = (n: Nutrients) => Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, String(n[k])])) as Texts
@@ -96,6 +96,7 @@ export function Settings() {
     <Page title="Targets and backup">
       <form onSubmit={save} noValidate>
         <h2>Daily targets</h2>
+        <button type="button" class="secondary wide" onClick={() => go({ s: 'calculator' })}>Work them out for me</button>
         <div class="grid">
           {NUTRIENT_KEYS.map((k) => (
             <NumberField key={k} id={`t-${k}`} label={LABEL[k]} unit={k === 'kcal' ? 'kcal' : 'g'} value={values[k]} error={errors[k]}
