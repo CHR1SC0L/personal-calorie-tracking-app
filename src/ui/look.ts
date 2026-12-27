@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'preact/hooks'
 
-export const LOOKS = ['sticker', 'barbell'] as const
+export const LOOKS = ['barbell', 'sticker'] as const
 export type Look = (typeof LOOKS)[number]
 
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()
 
 // Kept outside the database so it's known before the first thing is drawn.
-let look: Look = 'sticker'
+let look: Look = 'barbell'
 try {
-  if (localStorage.getItem('look') === 'barbell') look = 'barbell'
-} catch { /* storage is blocked: use the first look */ }
+  if (localStorage.getItem('look') === 'sticker') look = 'sticker'
+} catch { /* storage is blocked: use the default */ }
 
 function apply() {
   document.documentElement.dataset.look = look

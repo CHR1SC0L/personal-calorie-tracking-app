@@ -63,7 +63,7 @@
 
 ## Added: a second look
 
-- Settings has two looks. "Price sticker" is the first and the default. "Barbell" has its own layout, type, colours and navigation. The choice is remembered on the phone.
+- Settings has two looks. "Barbell" is the default. "Price sticker" was the first. Barbell has its own layout, type, colours and navigation. The choice is remembered on the phone.
 - Barbell shows the day's calories as plates on a bar, sized by the calories from each macro, with a marker at the target. A grey plate is calories the macros don't explain.
 - Days are picked from a strip. A barbell lift's PR shows the plates for each side of a 20 kg bar.
 - `src/barbell.css` holds its styles, all scoped to `data-look`. Both looks share every screen's logic.
