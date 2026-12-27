@@ -97,3 +97,4 @@
 - The photo options are icons at the top right of the add screen, each shown only when its switch is on.
 - Creating meals moved to a "Your meals" page, opened from the Food screen. Saved meals can still be picked when adding food.
 - With the photo scanner on, there's a camera button beside the barcode one on the main screen. It adds to the meal for the time of day, which can be changed before saving.
+- Every camera button opens a camera screen with a shutter and a Library button. Back from the guess returns to the camera for another go.

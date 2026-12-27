@@ -11,7 +11,7 @@ import type { Food, FoodDraft, SavedFood } from '../lib/types'
 import { Icon, kcal, Page, toast } from './bits'
 import { builder, go, home, type Screen } from './nav'
 import { photoOn, usePasteFromClaude } from './Photo'
-import { scannerOn, useScanPhoto } from './Scanner'
+import { scannerOn } from './Scanner'
 
 export const offMessage = (e: unknown) =>
   e instanceof OffError && e.kind === 'offline'
@@ -68,7 +68,6 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const copying = useRef(false)
   const [stored, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
-  const scanner = useScanPhoto(meal)
   const claude = usePasteFromClaude(meal)
   const box = useRef<HTMLInputElement>(null)
   const run = useRef(0)
@@ -80,10 +79,7 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
       void entriesBetween(shiftDay(day, -30), shiftDay(day, -1)).then((all) => setPast(pastMeals(all, meal)), () => {})
     }
     void loadBasics().then(setBasics, () => {})
-    const { photo } = screen
-    delete screen.photo // so coming back here doesn't scan it again
-    if (photo) void scanner.scan(photo)
-    else if (!screen.memo) box.current?.focus()
+    if (!screen.memo) box.current?.focus()
     return () => void run.current++
   }, [])
   useEffect(() => { screen.memo = { text, found } }, [text, found])
@@ -181,13 +177,12 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const quick = !making && <button class="secondary wide" onClick={() => go({ s: 'quick', meal, name: hasWords ? typed : undefined })}>Quick add a whole meal</button>
 
   return (
-    <Page title={making ? 'Add a food' : `Add to ${meal.toLowerCase()}`} actions={!making && (scannerOn() || photoOn()) && <>{scannerOn() && scanner.button}{photoOn() && claude.button}</>}>
+    <Page title={making ? 'Add a food' : `Add to ${meal.toLowerCase()}`} actions={!making && (scannerOn() || photoOn()) && <>{scannerOn() && <button class="round" aria-label="Scan a photo of your food" onClick={() => go({ s: 'photo', meal })}><Icon name="camera" /></button>}{photoOn() && claude.button}</>}>
       <form class="searchbox" role="search" onSubmit={submit}>
         <input ref={box} type="search" enterkeyhint="search" autocomplete="off" aria-label="Food, brand or barcode number"
           placeholder="Food, brand or barcode number" value={text} onInput={(e) => type(e.currentTarget.value)} />
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
-      {scanner.note}
       {claude.note}
 
       {!typed && past.length > 0 && (

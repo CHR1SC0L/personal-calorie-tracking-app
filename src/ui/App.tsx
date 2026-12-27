@@ -9,6 +9,7 @@ import { LiftScreen, LiftsScreen } from './Lifts'
 import { useScreen } from './nav'
 import { MealBuilder } from './MealBuilder'
 import { MealsScreen } from './Meals'
+import { PhotoScan } from './PhotoScan'
 import { QuickAdd } from './QuickAdd'
 import { Scan } from './Scan'
 import { Settings } from './Settings'
@@ -46,6 +47,7 @@ export function App() {
       case 'today': return <Today day={day} today={today} onDay={setDay} />
       case 'add': return <Add key={key} screen={screen} day={day} today={today} />
       case 'scan': return <Scan key={key} screen={screen} />
+      case 'photo': return <PhotoScan key={key} screen={screen} />
       case 'food': return <FoodScreen key={`${key}-${screen.food.id}`} screen={screen} day={day} today={today} />
       case 'form': return <FoodForm key={key} screen={screen} />
       case 'quick': return <QuickAdd key={key} screen={screen} day={day} today={today} />

@@ -5,82 +5,31 @@ import { isComplete } from '../lib/nutrition'
 import { lookup } from '../lib/off'
 import { emptyFood, offMessage } from './Add'
 import { Page } from './bits'
+import { useCamera } from './camera'
 import { swap, type Screen } from './nav'
-
-function cameraMessage(e: unknown): string {
-  const name = (e as Error)?.name
-  if (name === 'NotAllowedError') return "Camera access is off. Allow it in your phone's settings for this site, or type the number below."
-  if (name === 'NotFoundError') return 'No camera found. Type the number below.'
-  return "The camera didn't start. Close other apps using it, or type the number below."
-}
 
 export function Scan({ screen }: { screen: Extract<Screen, { s: 'scan' }> }) {
   const { meal } = screen
   const [code, setCode] = useState(screen.code ?? '')
-  const [camera, setCamera] = useState('')
   const [error, setError] = useState('')
   const [typed, setTyped] = useState('')
   const [typedError, setTypedError] = useState('')
-  const [torch, setTorch] = useState<boolean | null>(null)
-  const [attempt, setAttempt] = useState(0)
-  const [visible, setVisible] = useState(!document.hidden)
-  const video = useRef<HTMLVideoElement>(null)
-  const track = useRef<MediaStreamTrack | null>(null)
+  const reader = useRef<typeof import('../lib/scanner')>(null)
   const live = useRef(true)
 
   useEffect(() => {
     live.current = true
-    const seen = () => setVisible(!document.hidden)
-    document.addEventListener('visibilitychange', seen)
     if (screen.code) void find(screen.code)
-    return () => {
-      live.current = false
-      document.removeEventListener('visibilitychange', seen)
-    }
+    return () => void (live.current = false)
   }, [])
 
-  // The camera runs only while nothing has been scanned and the app is on screen.
-  useEffect(() => {
-    if (code || !visible) return
-    let over = false
-    let stop = () => {}
-    let stream: MediaStream | undefined
-    const end = () => {
-      over = true
-      stop()
-      stream?.getTracks().forEach((t) => t.stop())
-      setTorch(null)
-    }
-    void (async () => {
-      try {
-        if (!navigator.mediaDevices) throw new Error('no camera access')
-        const [s, scanner] = await Promise.all([
-          navigator.mediaDevices
-            .getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
-            .then((got) => {
-              if (over) got.getTracks().forEach((t) => t.stop())
-              return (stream = got)
-            }),
-          import('../lib/scanner'),
-        ])
-        if (over) return
-        setCamera('')
-        video.current!.srcObject = s
-        await video.current!.play()
-        if (over) return
-        track.current = s.getVideoTracks()[0]
-        if ((track.current.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) setTorch(false)
-        stop = scanner.watch(video.current!, (c) => void find(c), () => {
-          end()
-          setCamera("The scanner didn't load. Type the number below.")
-        })
-      } catch (e) {
-        stream?.getTracks().forEach((t) => t.stop())
-        if (!over) setCamera(cameraMessage(e))
-      }
-    })()
-    return end
-  }, [code, visible, attempt])
+  const camera = useCamera({
+    on: !code,
+    size: [1920, 1080],
+    instead: 'type the number below',
+    prepare: async () => (reader.current = await import('../lib/scanner')),
+    onStart: (video, fail) => reader.current!.watch(video, (c) => void find(c), () => fail("The scanner didn't load. Type the number below.")),
+  })
 
   async function find(c: string) {
     setCode(c)
@@ -101,16 +50,6 @@ export function Scan({ screen }: { screen: Extract<Screen, { s: 'scan' }> }) {
       })
     } catch (e) {
       if (live.current) setError(offMessage(e))
-    }
-  }
-
-  const flip = async () => {
-    const on = !torch
-    try {
-      await track.current?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
-      setTorch(on)
-    } catch {
-      setTorch(null)
     }
   }
 
@@ -140,16 +79,16 @@ export function Scan({ screen }: { screen: Extract<Screen, { s: 'scan' }> }) {
 
   return (
     <Page title="Scan barcode">
-      {camera && (
+      {camera.problem && (
         <div class="notice" role="alert">
-          <p>{camera}</p>
-          <button class="link" onClick={() => { setCamera(''); setAttempt((n) => n + 1) }}>Try the camera again</button>
+          <p>{camera.problem}</p>
+          <button class="link" onClick={camera.retry}>Try the camera again</button>
         </div>
       )}
-      <div class="viewfinder" hidden={!!camera}>
-        <video ref={video} playsInline muted aria-label="Camera view" />
+      <div class="viewfinder" hidden={!!camera.problem}>
+        <video ref={camera.video} playsInline muted aria-label="Camera view" />
         <i aria-hidden="true" />
-        {torch !== null && <button aria-pressed={torch} onClick={flip}>{torch ? 'Torch off' : 'Torch on'}</button>}
+        {camera.torch !== null && <button aria-pressed={camera.torch} onClick={() => void camera.flipTorch()}>{camera.torch ? 'Torch off' : 'Torch on'}</button>}
       </div>
       <form onSubmit={submit}>
         <div class="field">

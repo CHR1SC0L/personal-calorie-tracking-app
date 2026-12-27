@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { downloadScanner, dropScanners, scanPhoto, ScannerMissing, SCAN_SIZE } from '../lib/scan'
-import type { Meal } from '../lib/types'
-import { Icon, toast } from './bits'
-import { go } from './nav'
+import { downloadScanner, dropScanners, SCAN_SIZE } from '../lib/scan'
+import { toast } from './bits'
 
 // Off unless switched on in settings, and not mentioned anywhere else until then.
 let on = false
@@ -64,46 +62,4 @@ export function ScannerSetting() {
       {error && <p class="error" role="alert">{error}</p>}
     </section>
   )
-}
-
-/** Takes or picks a photo. */
-export function PhotoButton(p: { class: string; disabled?: boolean; onPhoto: (photo: File) => void }) {
-  const input = useRef<HTMLInputElement>(null)
-  return (
-    <>
-      <button class={p.class} aria-label="Scan a photo of your food" disabled={p.disabled} onClick={() => input.current?.click()}><Icon name="camera" /></button>
-      <input ref={input} type="file" accept="image/*" hidden aria-label="Photo of your food" onChange={(e) => { const [file] = e.currentTarget.files ?? []; e.currentTarget.value = ''; if (file) p.onPhoto(file) }} />
-    </>
-  )
-}
-
-/** Opens quick add filled in with what the scanner sees in a photo. The button is an icon, and `note` is how it's going. */
-export function useScanPhoto(meal: Meal) {
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
-  const running = useRef<AbortController | null>(null)
-  useEffect(() => () => running.current?.abort(), [])
-
-  const scan = async (photo: File) => {
-    const mine = (running.current = new AbortController())
-    setError('')
-    setStatus('Looking at your photo…')
-    try {
-      const estimate = await scanPhoto(photo, (p) => { if (!mine.signal.aborted) setStatus(p < 1 ? `Getting the scanner, ${percent(p)}` : 'Looking at your photo…') }, mine.signal)
-      if (mine.signal.aborted) return
-      if (estimate) return go({ s: 'quick', meal, estimate })
-      setError("It can't see any food in that photo. Try one closer up, with the whole plate in view.")
-    } catch (e) {
-      if (mine.signal.aborted) return
-      console.warn(e)
-      setError(e instanceof ScannerMissing ? "The scanner is missing from your phone and didn't download. Try again when you have signal." : "That photo didn't scan. Try again, or try another photo.")
-    }
-    setStatus('')
-  }
-
-  return {
-    scan,
-    button: <PhotoButton class="round" disabled={!!status} onPhoto={(photo) => void scan(photo)} />,
-    note: status ? <p class="notice" role="status">{status}</p> : error && <p class="error" role="alert">{error}</p>,
-  }
 }

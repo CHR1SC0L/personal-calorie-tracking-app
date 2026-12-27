@@ -1,7 +1,7 @@
 import { Icon } from './bits'
 import { useLook } from './look'
 import { go, tab, type Screen } from './nav'
-import { PhotoButton, scannerOn } from './Scanner'
+import { scannerOn } from './Scanner'
 import { mealNow } from './Today'
 
 const TABS = [['today', 'Food', 'food'], ['weight', 'Weight', 'scale'], ['lifts', 'PRs', 'dumbbell']] as const
@@ -20,7 +20,7 @@ export function Tabs({ now }: { now: Screen['s'] }) {
       ))}
     </nav>
     {barbell && <button class="fab" aria-label="Scan barcode" onClick={() => open({ s: 'scan', meal: mealNow() })}><Icon name="scan" /></button>}
-    {barbell && scannerOn() && <PhotoButton class="fab photo" onPhoto={(photo) => open({ s: 'add', meal: mealNow(), photo })} />}
+    {barbell && scannerOn() && <button class="fab photo" aria-label="Scan a photo of your food" onClick={() => open({ s: 'photo', meal: mealNow() })}><Icon name="camera" /></button>}
     </>
   )
 }

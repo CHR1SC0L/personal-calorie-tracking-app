@@ -4,8 +4,9 @@ import type { Entry, Food, FoodDraft, Meal, Part, SavedFood } from '../lib/types
 
 export type Screen =
   | { s: 'today' }
-  | { s: 'add'; meal: Meal; photo?: File; memo?: { text: string; found: { text: string; foods: FoodDraft[] } | null } }
+  | { s: 'add'; meal: Meal; memo?: { text: string; found: { text: string; foods: FoodDraft[] } | null } }
   | { s: 'scan'; meal: Meal; code?: string }
+  | { s: 'photo'; meal: Meal }
   | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry; part?: number }
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry; part?: number }
   | { s: 'quick'; meal: Meal; name?: string; estimate?: Estimate; food?: Food; entry?: Entry }
