@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'preact/hooks'
-import type { Entry, Food, FoodDraft, Meal, SavedFood } from '../lib/types'
+import type { Entry, Food, FoodDraft, Meal, Part, SavedFood } from '../lib/types'
 
 export type Screen =
   | { s: 'today' }
   | { s: 'add'; meal: Meal; memo?: { text: string; found: { text: string; foods: FoodDraft[] } | null } }
   | { s: 'scan'; meal: Meal; code?: string }
-  | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry }
-  | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry }
+  | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry; part?: number }
+  | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry; part?: number }
   | { s: 'quick'; meal: Meal; name?: string; food?: Food; entry?: Entry }
+  | { s: 'builder'; meal: Meal; name: string; parts: Part[]; food?: Food; entry?: Entry }
   | { s: 'settings' }
   | { s: 'calculator' }
   | { s: 'weight' }
@@ -59,6 +60,17 @@ export function finishForm(screen: Screen) {
   if (stack[at - 1]?.s !== 'food') return swap(screen)
   stack[at - 1] = screen
   history.back()
+}
+
+const builderAt = () => stack.slice(0, at).map((x) => x.s).lastIndexOf('builder')
+
+/** The meal being created underneath this screen. If there is one, foods picked here go into it, not the log. */
+export function builder(): Extract<Screen, { s: 'builder' }> | undefined {
+  return stack[builderAt()] as Extract<Screen, { s: 'builder' }> | undefined
+}
+
+export function toBuilder() {
+  history.go(builderAt() - at)
 }
 
 export const back = () => history.back()

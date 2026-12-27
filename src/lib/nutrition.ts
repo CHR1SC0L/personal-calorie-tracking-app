@@ -1,4 +1,4 @@
-import { NUTRIENT_KEYS, type Entry, type Food, type FoodDraft, type Nutrients } from './types'
+import { MACROS, NUTRIENT_KEYS, type Entry, type Food, type FoodDraft, type Nutrients, type Part } from './types'
 
 export const KJ_PER_KCAL = 4.184
 
@@ -22,6 +22,12 @@ export function total(entries: Pick<Entry, 'food' | 'amount'>[]): Nutrients {
     for (const k of NUTRIENT_KEYS) sum[k] += n[k]
   }
   return sum
+}
+
+/** One item made from several foods. An amount of 100 is the whole thing. */
+export function mealFrom(id: string, name: string, parts: Part[]): Food {
+  const unknown = MACROS.filter((k) => parts.some((p) => p.food.unknown?.includes(k)))
+  return { id, name, unit: 'g', source: 'mine', whole: true, per100: total(parts), parts, ...(unknown.length ? { unknown } : {}) }
 }
 
 export function isComplete(food: FoodDraft): food is Food {

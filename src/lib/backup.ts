@@ -24,6 +24,7 @@ function isFood(v: any): v is Food {
     ['off', 'basics', 'mine'].includes(v.source) && isNutrients(v.per100) &&
     optional(v.brand, isStr) && optional(v.barcode, isStr) && optional(v.serving, isNum) && optional(v.pack, isStr) && optional(v.replaces, isStr) &&
     optional(v.whole, (w) => w === true) && optional(v.unknown, (u) => Array.isArray(u) && u.every((k) => MACROS.includes(k))) &&
+    optional(v.parts, (p) => Array.isArray(p) && p.every((x) => !!x && typeof x === 'object' && isFood(x.food) && isNum(x.amount))) &&
     optional(v.lastUsed, isNum) && optional(v.lastAmount, isNum)
   )
 }
@@ -40,7 +41,7 @@ function isWeight(v: any): v is Weight {
 }
 
 function isLift(v: any): v is Lift {
-  return !!v && typeof v === 'object' && isStr(v.id) && isStr(v.name) && isDayKey(v.day) && isNum(v.kg) && isNum(v.reps) && isNum(v.at)
+  return !!v && typeof v === 'object' && isStr(v.id) && isStr(v.name) && isDayKey(v.day) && isNum(v.kg) && isNum(v.reps) && optional(v.sets, isNum) && isNum(v.at)
 }
 
 /** Throws when the file isn't a whole, valid backup. */

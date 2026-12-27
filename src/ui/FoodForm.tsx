@@ -3,7 +3,7 @@ import { deleteFood, saveMyFood } from '../lib/db'
 import { looksWrong, parseNumber } from '../lib/nutrition'
 import { NUTRIENT_KEYS, type Food, type Nutrients, type Unit } from '../lib/types'
 import { Choice, LABEL, NumberField, Page, toast } from './bits'
-import { finishForm, home, type Screen } from './nav'
+import { builder, finishForm, home, type Screen } from './nav'
 
 export function FoodForm({ screen }: { screen: Extract<Screen, { s: 'form' }> }) {
   const { draft } = screen
@@ -42,7 +42,7 @@ export function FoodForm({ screen }: { screen: Extract<Screen, { s: 'form' }> })
     }
     try {
       await saveMyFood(food, draft.id || undefined)
-      finishForm({ s: 'food', meal: screen.meal, food, entry: screen.entry })
+      finishForm({ s: 'food', meal: screen.meal, food, entry: screen.entry, part: screen.part })
     } catch {
       saving.current = false
       setErrors({ form: "That didn't save. Your phone may be out of space." })
@@ -82,7 +82,7 @@ export function FoodForm({ screen }: { screen: Extract<Screen, { s: 'form' }> })
         {errors.form && <p class="error" role="alert">{errors.form}</p>}
         <button class="primary wide" type="submit">Save food</button>
       </form>
-      {draft.source === 'mine' && draft.id && !screen.entry && <button class="danger wide" onClick={remove}>Remove from your foods</button>}
+      {draft.source === 'mine' && draft.id && !screen.entry && !builder() && <button class="danger wide" onClick={remove}>Remove from your foods</button>}
     </Page>
   )
 }

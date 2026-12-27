@@ -170,3 +170,8 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .chart .dot { fill: var(--text); }
 .chart .now { fill: var(--yellow); stroke: var(--text); stroke-width: 2; }
 .grid.three { grid-template-columns: repeat(3, 1fr); column-gap: .75rem; }
+.rows.parts li { display: flex; align-items: center; }
+.rows.parts .round { width: 2.75rem; min-height: 2.75rem; place-items: center; padding: 0; color: var(--quiet); margin-right: -.5rem; }
+.rows.parts .value { align-self: center; grid-row: span 2; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; }
+.page ~ .toast { bottom: calc(1rem + env(safe-area-inset-bottom)); }

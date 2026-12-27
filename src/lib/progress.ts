@@ -13,6 +13,8 @@ export interface Lift {
   /** Added weight. 0 means bodyweight only. */
   kg: number
   reps: number
+  /** How many sets of those reps. Missing means one. */
+  sets?: number
   at: number
 }
 
@@ -23,11 +25,12 @@ export interface Exercise {
 }
 
 const inOrder = (a: Lift, b: Lift) => a.day.localeCompare(b.day) || a.at - b.at
-const beats = (a: Lift, b: Lift) => a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps)
+/** Heavier wins, then more reps, then more sets. */
+export const beats = (a: Lift, b: Lift) => (a.kg - b.kg || a.reps - b.reps || (a.sets ?? 1) - (b.sets ?? 1)) > 0
 
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 
-/** The heaviest set, or the one with more reps at the same weight. */
+/** The one nothing else beats. */
 export function best(lifts: Lift[]): Lift | undefined {
   return [...lifts].sort(inOrder).reduce<Lift | undefined>((top, l) => (!top || beats(l, top) ? l : top), undefined)
 }

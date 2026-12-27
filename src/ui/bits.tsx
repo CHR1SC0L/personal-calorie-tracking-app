@@ -68,7 +68,7 @@ export function Choice<T extends string>(p: { label: string; options: readonly T
   )
 }
 
-export function NumberField(p: { id: string; label: string; unit: string; value: string; onInput: (v: string) => void; error?: string }) {
+export function NumberField(p: { id: string; label: string; unit?: string; value: string; onInput: (v: string) => void; error?: string; placeholder?: string }) {
   return (
     <div class="field">
       <label for={p.id}>{p.label}</label>
@@ -77,12 +77,13 @@ export function NumberField(p: { id: string; label: string; unit: string; value:
           id={p.id}
           inputMode="decimal"
           autocomplete="off"
+          placeholder={p.placeholder}
           value={p.value}
           aria-invalid={!!p.error}
           aria-describedby={p.error ? `${p.id}-error` : undefined}
           onInput={(e) => p.onInput(e.currentTarget.value)}
         />
-        <span>{p.unit}</span>
+        {p.unit && <span>{p.unit}</span>}
       </div>
       {p.error && <p class="error" id={`${p.id}-error`}>{p.error}</p>}
     </div>

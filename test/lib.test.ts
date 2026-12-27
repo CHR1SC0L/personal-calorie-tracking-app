@@ -6,7 +6,7 @@ import { normaliseBarcode } from '../src/lib/barcode'
 import { dayLabel, isDayKey, shiftDay } from '../src/lib/dates'
 import * as db from '../src/lib/db'
 import { match } from '../src/lib/match'
-import { amountText, isComplete, looksWrong, parseNumber, scale, total } from '../src/lib/nutrition'
+import { amountText, isComplete, looksWrong, mealFrom, parseNumber, scale, total } from '../src/lib/nutrition'
 import { lookup, OffError, search, searchQuery, toDraft } from '../src/lib/off'
 import type { Entry, Food } from '../src/lib/types'
 
@@ -38,6 +38,15 @@ describe('nutrition', () => {
     expect(amountText(oats, 150)).toBe('150 g')
     expect(looksWrong({ kcal: 1200, protein: 60, carbs: 120, fat: 50 }, true)).toBe(false)
     expect(looksWrong({ kcal: 5000, protein: 60, carbs: 120, fat: 50 }, true)).toBe(true) // kJ off the menu
+  })
+  it('adds foods up into one meal', () => {
+    const milk = { ...oats, id: 'm', name: 'Milk', unit: 'ml' as const, per100: { kcal: 50, protein: 3.5, carbs: 5, fat: 1.8 } }
+    const whey = { ...oats, id: 'w', name: 'Whey', per100: { kcal: 400, protein: 80, carbs: 6, fat: 7 }, unknown: ['fat' as const] }
+    const shake = mealFrom('mine:1', 'Shake', [{ food: whey, amount: 25 }, { food: milk, amount: 300 }])
+    expect(shake.per100.kcal).toBeCloseTo(250)
+    expect(shake.per100.protein).toBeCloseTo(30.5)
+    expect(shake).toMatchObject({ whole: true, unknown: ['fat'] })
+    expect(amountText(shake, 100)).toBe('1 portion')
   })
   it('reads typed numbers', () => {
     expect(parseNumber('12,5')).toBe(12.5)
@@ -171,6 +180,9 @@ describe('storage', () => {
     const eatenOut = { ...all, entries: [entry({ food: { ...oats, source: 'mine', whole: true, unknown: ['fat'] } })] }
     expect(fromBackup(toBackup(eatenOut)).entries).toEqual(eatenOut.entries)
     expect(() => fromBackup(toBackup({ ...eatenOut, entries: [entry({ food: { ...oats, unknown: ['x'] as never } })] }))).toThrow('damaged')
+    const made = { ...all, foods: [mealFrom('mine:1', 'Shake', [{ food: oats, amount: 40 }])] }
+    expect(fromBackup(toBackup(made)).foods).toEqual(made.foods)
+    expect(() => fromBackup(toBackup({ ...made, foods: [{ ...made.foods[0], parts: [{ amount: 1 }] as never }] }))).toThrow('damaged')
     const bad = JSON.parse(toBackup(all))
     bad.entries.push({ id: 'z' })
     expect(() => fromBackup(JSON.stringify(bad))).toThrow('damaged')

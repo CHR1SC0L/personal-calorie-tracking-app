@@ -29,6 +29,13 @@ export interface FoodInfo {
   whole?: true
   /** Macros nobody entered. They count as 0, so totals that include them are too low. */
   unknown?: Macro[]
+  /** What a created meal is made from. Copies, so correcting a food later doesn't change it. */
+  parts?: Part[]
+}
+
+export interface Part {
+  food: Food
+  amount: number
 }
 
 /** Nutrients are per 100 g or 100 ml. */

@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Profile } from './allowance'
 import type { Lift, Weight } from './progress'
-import type { Entry, Food, Nutrients, SavedFood } from './types'
+import type { Entry, Food, Nutrients, Part, SavedFood } from './types'
 
 interface Schema extends DBSchema {
   entries: { key: string; value: Entry; indexes: { day: string } }
@@ -79,6 +79,26 @@ export async function saveMyFood(food: Food, replaces?: string): Promise<void> {
   if (replaces) tx.store.delete(replaces)
   tx.store.put({ ...food, lastUsed: Date.now() })
   await tx.done
+}
+
+/** Puts a food in the recent list without logging it. */
+export async function rememberFood(food: Food, amount: number): Promise<void> {
+  await (await db()).put('foods', { ...food, lastUsed: Date.now(), lastAmount: amount })
+}
+
+export interface MealDraft {
+  name: string
+  parts: Part[]
+}
+
+/** The meal being created, kept so that closing the app halfway doesn't lose it. */
+export async function getMealDraft(): Promise<MealDraft | undefined> {
+  return (await (await db()).get('settings', 'mealDraft')) as MealDraft | undefined
+}
+
+export async function setMealDraft(d: MealDraft | undefined): Promise<void> {
+  if (d) await (await db()).put('settings', d, 'mealDraft')
+  else await (await db()).delete('settings', 'mealDraft')
 }
 
 export async function deleteFood(id: string): Promise<void> {

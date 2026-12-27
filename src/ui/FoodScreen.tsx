@@ -1,18 +1,20 @@
 import { useRef, useState } from 'preact/hooks'
 import { dayLabel } from '../lib/dates'
-import { deleteEntry, saveEntry } from '../lib/db'
-import { looksWrong, parseNumber, round1, scale } from '../lib/nutrition'
+import { deleteEntry, rememberFood, saveEntry } from '../lib/db'
+import { amountText, looksWrong, parseNumber, round1, scale } from '../lib/nutrition'
 import { MEALS, type Entry, type Food, type SavedFood } from '../lib/types'
 import { Choice, NumberField, NutrientTable, Page, toast } from './bits'
-import { go, home, type Screen } from './nav'
+import { builder, go, home, toBuilder, type Screen } from './nav'
 
 const refresh = () => dispatchEvent(new Event('entries-changed'))
 const SOURCE = { off: 'Open Food Facts', basics: 'the built-in basics list', mine: 'your own label entry' }
 
 export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s: 'food' }>; day: string; today: string }) {
-  const { food, entry } = screen
+  const { food, entry, part } = screen
+  // Set when this food is going into a meal being created.
+  const [making] = useState(builder)
   const serving = food.whole ? 100 : food.serving
-  const start = entry?.amount ?? (food as SavedFood).lastAmount ?? serving ?? 100
+  const start = entry?.amount ?? (part === undefined ? undefined : making?.parts[part]?.amount) ?? (food as SavedFood).lastAmount ?? serving ?? 100
   const [meal, setMeal] = useState(screen.meal)
   const [by, setBy] = useState<'amount' | 'servings'>(
     food.whole || (serving && !entry && start === serving) ? 'servings' : 'amount',
@@ -44,6 +46,13 @@ export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s
     saving.current = true
     // Keep only the food itself in the log, not when it was last used.
     const { lastUsed: _u, lastAmount: _a, ...plain } = food as SavedFood
+    if (making) {
+      const { parts: _p, ...one } = plain as Food
+      const added = { food: one, amount }
+      making.parts = part === undefined ? [...making.parts, added] : making.parts.map((x, i) => (i === part ? added : x))
+      if (part === undefined) await rememberFood(plain as Food, amount).catch(() => {})
+      return toBuilder()
+    }
     const next: Entry = {
       id: entry?.id ?? crypto.randomUUID(), day: entry?.day ?? day, meal, food: plain as Food, amount, at: entry?.at ?? Date.now(),
     }
@@ -73,7 +82,8 @@ export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s
   }
 
   const { lastUsed: _u, lastAmount: _a, ...draft } = food as SavedFood
-  const edit = () => go(food.whole ? { s: 'quick', meal, food: draft, entry } : { s: 'form', meal, draft, entry })
+  const edit = () => go(food.parts ? { s: 'builder', meal, name: food.name, parts: food.parts, food: draft, entry } : food.whole ? { s: 'quick', meal, food: draft, entry } : { s: 'form', meal, draft, entry, part })
+  const editable = !(making && food.whole)
 
   return (
     <Page title={food.name}>
@@ -86,16 +96,16 @@ export function FoodScreen({ screen, day, today }: { screen: Extract<Screen, { s
             name={(o) => (o === 'servings' ? 'Servings' : food.unit === 'ml' ? 'Millilitres' : 'Grams')} />
         )}
         <NutrientTable values={scale(food.per100, amount)} />
-        <Choice label="Meal" options={MEALS} value={meal} onPick={setMeal} />
-        {food.source !== 'basics' && looksWrong(food.per100, food.whole) && !food.unknown && (
+        {!making && <Choice label="Meal" options={MEALS} value={meal} onPick={setMeal} />}
+        {food.source !== 'basics' && looksWrong(food.per100, food.whole) && !food.unknown && !food.parts && editable && (
           <p class="notice">The calories and macros for this food don't add up, which is only normal for alcohol. <button type="button" class="link" onClick={edit}>{food.whole ? 'Check them' : 'Check them against the pack'}</button></p>
         )}
         <button class="primary wide" type="submit">
-          {entry ? 'Save changes' : `Add to ${meal.toLowerCase()}${day === today ? '' : `, ${dayLabel(day, today)}`}`}
+          {making ? (part === undefined ? 'Add to your meal' : 'Save amount') : entry ? 'Save changes' : `Add to ${meal.toLowerCase()}${day === today ? '' : `, ${dayLabel(day, today)}`}`}
         </button>
       </form>
       {entry && <button class="danger wide" onClick={remove}>Delete from log</button>}
-      <p class="source">{food.whole ? 'Your own estimate for the whole meal.' : `Values from ${SOURCE[food.source]}.`}{food.unknown ? ` Not entered: ${food.unknown.join(', ')}.` : ''} <button class="link" onClick={edit}>{food.whole ? 'Change it' : 'Correct them'}</button></p>
+      <p class="source">{food.parts ? `Made from ${food.parts.map((p) => `${amountText(p.food, p.amount)} ${p.food.name}`).join(', ')}.` : food.whole ? 'Your own estimate for the whole meal.' : `Values from ${SOURCE[food.source]}.`}{food.unknown ? ` Not entered: ${food.unknown.join(', ')}.` : ''} {editable && <button class="link" onClick={edit}>{food.whole ? 'Change it' : 'Correct them'}</button>}</p>
     </Page>
   )
 }

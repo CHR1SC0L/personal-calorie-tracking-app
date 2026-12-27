@@ -117,7 +117,7 @@ export function Settings() {
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void choose(e.currentTarget.files?.[0])} />
         {pending && (
           <div class="notice">
-            <p>This adds {pending.entries.length} logged and {pending.foods.length} saved foods, {pending.weights?.length ?? 0} weigh-ins and {pending.lifts?.length ?? 0} sets{pending.targets ? ', and replaces your targets' : ''}. Nothing gets deleted, but matching entries go back to how they were in the backup.</p>
+            <p>This adds {pending.entries.length} logged and {pending.foods.length} saved foods, {pending.weights?.length ?? 0} weigh-ins and {pending.lifts?.length ?? 0} lifts{pending.targets ? ', and replaces your targets' : ''}. Nothing gets deleted, but matching entries go back to how they were in the backup.</p>
             <button class="primary wide" onClick={restore}>Restore</button>
           </div>
         )}

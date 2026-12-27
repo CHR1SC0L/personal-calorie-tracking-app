@@ -48,7 +48,7 @@ export function QuickAdd({ screen, day, today }: { screen: Extract<Screen, { s: 
     const plain = name.trim().replace(/\s+/g, ' ')
     try {
       // The same name again updates the saved meal, so recents don't fill up with copies.
-      const same = food ?? (await savedFoods()).find((f) => f.whole && f.name.toLowerCase() === plain.toLowerCase())
+      const same = food ?? (await savedFoods()).find((f) => f.whole && !f.parts && f.name.toLowerCase() === plain.toLowerCase())
       const next: Food = {
         id: same?.id ?? `mine:${crypto.randomUUID()}`, name: plain, unit: 'g', source: 'mine', whole: true,
         per100: { kcal: numbers.kcal!, protein: numbers.protein ?? 0, carbs: numbers.carbs ?? 0, fat: numbers.fat ?? 0 },

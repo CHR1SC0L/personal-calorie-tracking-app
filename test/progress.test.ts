@@ -24,6 +24,11 @@ describe('personal records', () => {
     const g = exercises([...sets, lift('2026-12-23', 60, 5, 'Squat'), lift('2026-12-24', 90, 1, 'bench  Press')])
     expect(g.map((e) => [e.name, e.best.kg])).toEqual([['Bench press', 90], ['Squat', 60]])
   })
+  it('counts more sets as better only at the same weight and reps', () => {
+    const l = [{ ...lift('2026-12-01', 30, 10), id: 'a' }, { ...lift('2026-12-02', 30, 10), id: 'b', sets: 3 }, { ...lift('2026-12-03', 30, 9), id: 'c', sets: 5 }]
+    expect(history(l).map((x) => [x.id, x.record])).toEqual([['c', false], ['b', true], ['a', true]])
+    expect(best([...l, lift('2026-12-04', 32, 6)])!.kg).toBe(32)
+  })
   it('counts reps for bodyweight exercises', () => {
     expect(best([lift('2026-12-01', 0, 8, 'Pull-up'), lift('2026-12-02', 0, 11, 'Pull-up')])!.reps).toBe(11)
   })
@@ -66,7 +71,7 @@ describe('storage upgrade', () => {
     await db.saveWeight({ day: '2026-12-27', kg: 79.5 })
     await db.saveWeight({ day: '2026-12-01', kg: 81 })
     expect(await db.weights()).toEqual([{ day: '2026-12-01', kg: 81 }, { day: '2026-12-27', kg: 79.5 }])
-    await db.saveLift(lift('2026-12-27', 100, 5))
+    await db.saveLift({ ...lift('2026-12-27', 100, 5), sets: 3 })
 
     const all = await db.readEverything()
     const back = fromBackup(toBackup(all))

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadBasics } from '../lib/basics'
 import { normaliseBarcode } from '../lib/barcode'
-import { foodByBarcode, savedFoods } from '../lib/db'
+import { foodByBarcode, getMealDraft, savedFoods, type MealDraft } from '../lib/db'
 import { match } from '../lib/match'
 import { isComplete } from '../lib/nutrition'
 import { OffError, search } from '../lib/off'
 import type { Food, FoodDraft, SavedFood } from '../lib/types'
 import { Icon, kcal, Page } from './bits'
-import { go, type Screen } from './nav'
+import { builder, go, type Screen } from './nav'
 
 export const offMessage = (e: unknown) =>
   e instanceof OffError && e.kind === 'offline'
@@ -53,6 +53,9 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   // Too many searches in the last minute, so the next one has to wait or be asked for.
   const [waiting, setWaiting] = useState(false)
   const [allBasics, setAllBasics] = useState(false)
+  // Set when picking foods for a meal being created.
+  const [making] = useState(builder)
+  const [draft, setDraft] = useState<MealDraft>()
   const [saved, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
   const box = useRef<HTMLInputElement>(null)
@@ -60,7 +63,8 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
-    void savedFoods().then(setSaved, () => {})
+    void savedFoods().then((all) => setSaved(all.filter((f) => f.id !== making?.food?.id)), () => {})
+    if (!making) void getMealDraft().then(setDraft, () => {})
     void loadBasics().then(setBasics, () => {})
     if (!screen.memo) box.current?.focus()
     return () => void run.current++
@@ -68,7 +72,8 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   useEffect(() => { screen.memo = { text, found } }, [text, found])
 
   const typed = text.trim()
-  const mine = typed ? match(saved, typed, 8) : saved.slice(0, 25)
+  const meals = typed || making ? [] : saved.filter((f) => f.parts)
+  const mine = typed ? match(saved, typed, 8) : saved.filter((f) => !meals.includes(f)).slice(0, 25)
   const hidden = new Set([...mine.map((f) => f.id), ...saved.map((f) => f.replaces)])
   const plain = typed ? match(basics, typed, 25).filter((f) => !hidden.has(f.id)) : []
 
@@ -131,18 +136,18 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
     go({ s: 'form', meal, draft: food, note: 'Some values are missing online. Copy them from the pack.' })
   }
 
-  const list = (title: string, foods: FoodDraft[]) =>
+  const list = (title: string, foods: FoodDraft[], per = 'kcal per 100') =>
     foods.length > 0 && (
       <section class="results">
-        <header><h2>{title}</h2><span>kcal per 100</span></header>
+        <header><h2>{title}</h2><span>{per}</span></header>
         <ul class="rows">{foods.map((f) => <Row key={f.id} food={f} onPick={() => void pick(f)} />)}</ul>
       </section>
     )
 
-  const quick = <button class="secondary wide" onClick={() => go({ s: 'quick', meal, name: hasWords ? typed : undefined })}>Quick add a whole meal</button>
+  const quick = !making && <button class="secondary wide" onClick={() => go({ s: 'quick', meal, name: hasWords ? typed : undefined })}>Quick add a whole meal</button>
 
   return (
-    <Page title={`Add to ${meal.toLowerCase()}`}>
+    <Page title={making ? 'Add a food' : `Add to ${meal.toLowerCase()}`}>
       <form class="searchbox" role="search" onSubmit={submit}>
         <input ref={box} type="search" enterkeyhint="search" autocomplete="off" aria-label="Food, brand or barcode number"
           placeholder="Food, brand or barcode number" value={text} onInput={(e) => type(e.currentTarget.value)} />
@@ -150,6 +155,12 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
       </form>
 
       {!typed && quick}
+      {!typed && !making && (
+        <button class="secondary wide" onClick={() => go({ s: 'builder', meal, name: draft?.name ?? '', parts: draft?.parts ?? [] })}>
+          {draft ? 'Finish creating your meal' : 'Create a meal'}
+        </button>
+      )}
+      {list('Your meals', meals, 'kcal each')}
       {list(typed ? 'Your foods' : 'Recent', mine)}
       {!typed && !saved.length && <p class="empty">Foods you log show up here, so the second time is one tap.</p>}
       {list('Basics', allBasics ? plain : plain.slice(0, 5))}
