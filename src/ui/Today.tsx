@@ -93,6 +93,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
 
       {barbell && <button class="find" onClick={() => go({ s: 'add', meal: mealNow() })}><Icon name="search" />What did you eat?</button>}
       <button class="more" onClick={() => go({ s: 'week' })}>Last 7 days<Icon name="next" /></button>
+      <button class="more" onClick={() => go({ s: 'meals' })}>Your meals<Icon name="next" /></button>
 
       {short.length > 0 && (
         <p class="notice">Some macros weren't entered for {short.length === 1 ? short[0].food.name : `${short.length} foods`}, so the real totals are higher.</p>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadBasics, withPieces } from '../lib/basics'
 import { normaliseBarcode } from '../lib/barcode'
 import { dayLabel, shiftDay } from '../lib/dates'
-import { addEntries, deleteEntries, entriesBetween, foodByBarcode, getMealDraft, savedFoods, type MealDraft } from '../lib/db'
+import { addEntries, deleteEntries, entriesBetween, foodByBarcode, savedFoods } from '../lib/db'
 import { pastMeals, type PastMeal } from '../lib/history'
 import { match } from '../lib/match'
 import { isComplete, round1, total } from '../lib/nutrition'
@@ -10,8 +10,8 @@ import { OffError, search } from '../lib/off'
 import type { Food, FoodDraft, SavedFood } from '../lib/types'
 import { Icon, kcal, Page, toast } from './bits'
 import { builder, go, home, type Screen } from './nav'
-import { PasteFromClaude, photoOn } from './Photo'
-import { ScanPhoto, scannerOn } from './Scanner'
+import { photoOn, usePasteFromClaude } from './Photo'
+import { scannerOn, useScanPhoto } from './Scanner'
 
 export const offMessage = (e: unknown) =>
   e instanceof OffError && e.kind === 'offline'
@@ -35,7 +35,7 @@ function autoWait(): number {
 }
 
 /** Calories are for one, for foods that are counted. `basis` says what they're for, when the list is mixed. */
-function Row({ food, basis, onPick }: { food: FoodDraft; basis: boolean; onPick: () => void }) {
+export function Row({ food, basis, onPick }: { food: FoodDraft; basis: boolean; onPick: () => void }) {
   const one = food.piece ? food.serving : undefined
   const k = food.per100.kcal === null ? null : (food.per100.kcal * (one ?? 100)) / 100
   const per = one ? `1 ${food.piece}, ${round1(one)} ${food.unit}` : food.whole ? undefined : `100 ${food.unit}`
@@ -64,11 +64,12 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const [allBasics, setAllBasics] = useState(false)
   // Set when picking foods for a meal being created.
   const [making] = useState(builder)
-  const [draft, setDraft] = useState<MealDraft>()
   const [past, setPast] = useState<PastMeal[]>([])
   const copying = useRef(false)
   const [stored, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
+  const scanner = useScanPhoto(meal)
+  const claude = usePasteFromClaude(meal)
   const box = useRef<HTMLInputElement>(null)
   const run = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -76,7 +77,6 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   useEffect(() => {
     void savedFoods().then((all) => setSaved(all.filter((f) => f.id !== making?.food?.id)), () => {})
     if (!making) {
-      void getMealDraft().then(setDraft, () => {})
       void entriesBetween(shiftDay(day, -30), shiftDay(day, -1)).then((all) => setPast(pastMeals(all, meal)), () => {})
     }
     void loadBasics().then(setBasics, () => {})
@@ -178,12 +178,14 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
   const quick = !making && <button class="secondary wide" onClick={() => go({ s: 'quick', meal, name: hasWords ? typed : undefined })}>Quick add a whole meal</button>
 
   return (
-    <Page title={making ? 'Add a food' : `Add to ${meal.toLowerCase()}`}>
+    <Page title={making ? 'Add a food' : `Add to ${meal.toLowerCase()}`} actions={!making && (scannerOn() || photoOn()) && <>{scannerOn() && scanner.button}{photoOn() && claude.button}</>}>
       <form class="searchbox" role="search" onSubmit={submit}>
         <input ref={box} type="search" enterkeyhint="search" autocomplete="off" aria-label="Food, brand or barcode number"
           placeholder="Food, brand or barcode number" value={text} onInput={(e) => type(e.currentTarget.value)} />
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
+      {scanner.note}
+      {claude.note}
 
       {!typed && past.length > 0 && (
         <section class="results" aria-label="Copy from another day">
@@ -202,13 +204,6 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
         </section>
       )}
       {!typed && quick}
-      {!typed && !making && scannerOn() && <ScanPhoto meal={meal} />}
-      {!typed && !making && photoOn() && <PasteFromClaude meal={meal} />}
-      {!typed && !making && (
-        <button class="secondary wide" onClick={() => go({ s: 'builder', meal, name: draft?.name ?? '', parts: draft?.parts ?? [] })}>
-          {draft ? 'Finish creating your meal' : 'Create a meal'}
-        </button>
-      )}
       {list('Your meals', meals, 'kcal each')}
       {list(typed ? 'Your foods' : 'Recent', mine)}
       {!typed && !saved.length && <p class="empty">Foods you log show up here, so the second time is one tap.</p>}

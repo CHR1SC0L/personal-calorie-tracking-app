@@ -8,6 +8,7 @@ import { FoodScreen } from './FoodScreen'
 import { LiftScreen, LiftsScreen } from './Lifts'
 import { useScreen } from './nav'
 import { MealBuilder } from './MealBuilder'
+import { MealsScreen } from './Meals'
 import { QuickAdd } from './QuickAdd'
 import { Scan } from './Scan'
 import { Settings } from './Settings'
@@ -51,6 +52,7 @@ export function App() {
       case 'builder': return <MealBuilder key={key} screen={screen} />
       case 'calculator': return <Calculator key={key} />
       case 'week': return <WeekScreen key={key} today={today} onDay={setDay} />
+      case 'meals': return <MealsScreen key={key} />
       case 'weight': return <WeightScreen today={today} />
       case 'lifts': return <LiftsScreen today={today} />
       case 'lift': return <LiftScreen key={key} screen={screen} today={today} />

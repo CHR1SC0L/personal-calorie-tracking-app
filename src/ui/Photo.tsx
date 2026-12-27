@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { CLAUDE_MESSAGE, readEstimate } from '../lib/estimate'
 import type { Meal } from '../lib/types'
-import { toast } from './bits'
+import { Icon, toast } from './bits'
 import { go } from './nav'
 
 // Off unless switched on in settings, and not mentioned anywhere else until then.
@@ -35,7 +35,7 @@ export function PhotoSetting() {
           <ol class="steps">
             <li>Copy the message below and send it to Claude in a new chat.</li>
             <li>Send a photo of your meal in that chat, then copy the reply.</li>
-            <li>Come back here, add to a meal and tap <b>Paste from Claude</b>.</li>
+            <li>Come back here, add to a meal and tap the clipboard icon at the top.</li>
           </ol>
           <button class="secondary wide" onClick={copy}>Copy the message for Claude</button>
           {failed && <><p class="hint">Your phone didn't allow that. Copy it from here instead.</p><textarea readonly rows={8} aria-label="Message for Claude" value={CLAUDE_MESSAGE} /></>}
@@ -46,8 +46,8 @@ export function PhotoSetting() {
   )
 }
 
-/** Opens quick add filled in from a copied reply. */
-export function PasteFromClaude({ meal }: { meal: Meal }) {
+/** Opens quick add filled in from a copied reply. The button is an icon, and `note` is what it has to say. */
+export function usePasteFromClaude(meal: Meal) {
   const [open, setOpen] = useState(false)
   const [reply, setReply] = useState('')
   const reading = useRef(false)
@@ -71,17 +71,15 @@ export function PasteFromClaude({ meal }: { meal: Meal }) {
     reading.current = false
   }
 
-  return (
-    <>
-      <button class="secondary wide" onClick={() => void paste()}>Paste from Claude</button>
-      {open && (
-        <form class="field" noValidate onSubmit={(e) => { e.preventDefault(); use(reply) }}>
-          <label for="reply">Or paste Claude's reply here</label>
-          <textarea id="reply" rows={4} value={reply} aria-invalid={!!error} onInput={(e) => { setReply(e.currentTarget.value); setError('') }} />
-          {error && <p class="error" role="alert">{error}</p>}
-          <button class="secondary wide" type="submit">Use this reply</button>
-        </form>
-      )}
-    </>
-  )
+  return {
+    button: <button class="round" aria-label="Paste from Claude" onClick={() => void paste()}><Icon name="paste" /></button>,
+    note: open && (
+      <form class="field" noValidate onSubmit={(e) => { e.preventDefault(); use(reply) }}>
+        <label for="reply">Or paste Claude's reply here</label>
+        <textarea id="reply" rows={4} value={reply} aria-invalid={!!error} onInput={(e) => { setReply(e.currentTarget.value); setError('') }} />
+        {error && <p class="error" role="alert">{error}</p>}
+        <button class="secondary wide" type="submit">Use this reply</button>
+      </form>
+    ),
+  }
 }

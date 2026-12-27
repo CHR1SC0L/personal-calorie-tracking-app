@@ -13,6 +13,7 @@ export type Screen =
   | { s: 'settings' }
   | { s: 'calculator' }
   | { s: 'week' }
+  | { s: 'meals' }
   | { s: 'weight' }
   | { s: 'lifts' }
   | { s: 'lift'; name: string }

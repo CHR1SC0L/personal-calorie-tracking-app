@@ -91,3 +91,8 @@
 - A scan opens quick add filled in, with the foods and amounts it went by, and its next likeliest dishes to pick from. Nothing is saved until you add it.
 - Carbs leave out fibre, as on UK labels.
 - To move to a newer NutriLens: `python3 -I scripts/build-scan-foods.py <its folder>`, then copy the code again as `src/vendor/nutrilens/README.md` describes.
+
+## Changed: a tidier add screen
+
+- The photo options are icons at the top right of the add screen, each shown only when its switch is on.
+- Creating meals moved to a "Your meals" page, opened from the Food screen. Saved meals can still be picked when adding food.

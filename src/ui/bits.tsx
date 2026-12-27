@@ -14,6 +14,8 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5',
   scan: 'M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6',
+  camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10a3.25 3.25 0 100 6.5 3.25 3.25 0 000-6.5z',
+  paste: 'M9 5H6v15h12V5h-3M9 3.5h6v3H9zM9 11h6M9 15h4',
   food: 'M7 3v18M4 3v5a3 3 0 006 0V3M18 21V3c-3 1.5-4 5-4 10h4',
   scale: 'M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 10a5.5 5.5 0 018 0M12 13l1.5-4',
   dumbbell: 'M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -28,7 +30,7 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
   )
 }
 
-export function Page({ title, children }: { title: string; children: ComponentChildren }) {
+export function Page({ title, actions, children }: { title: string; actions?: ComponentChildren; children: ComponentChildren }) {
   useEffect(() => scrollTo(0, 0), [])
   return (
     <main class="page">
@@ -37,6 +39,7 @@ export function Page({ title, children }: { title: string; children: ComponentCh
           <Icon name="back" />
         </button>
         <h1>{title}</h1>
+        {actions && <div class="actions">{actions}</div>}
       </header>
       {children}
     </main>
