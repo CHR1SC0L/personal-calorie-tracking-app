@@ -87,8 +87,11 @@ describe('Open Food Facts', () => {
   it('tries typed words as the brand', () => {
     const q = searchQuery('My Protein impact whey')
     expect(q).toContain('(my protein impact whey)')
-    expect(q).toContain('(brands:("xx:my-protein" OR "xx:myprotein") AND (impact whey))')
+    expect(q).toContain('(brands:("xx:my-protein" OR "xx:myprotein") AND ((impact whey) OR (impact whey*)))')
     expect(searchQuery('whey myprotein')).toContain('(brands:("xx:myprotein") AND (whey))')
+    expect(searchQuery('mypro')).toContain('(mypro*) OR')
+    expect(searchQuery('my pro')).toContain('(brands:xx\\:my-pro*)')
+    expect(searchQuery('my')).not.toContain('*')
     expect(searchQuery("Sainsbury's")).toContain('"xx:sainsbury-s"')
     expect(searchQuery('beans OR (x) AND')).not.toMatch(/beans OR|x\) AND\)/)
     expect(searchQuery(' "": ')).toBe('')

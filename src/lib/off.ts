@@ -42,29 +42,35 @@ export async function lookup(barcode: string): Promise<FoodDraft | null> {
 
 /**
  * The service looks for every word in the product name, so "myprotein impact whey" misses
- * products called "Impact Whey" by Myprotein. This also tries the first or last words as the brand.
+ * products called "Impact Whey" by Myprotein. This also tries the first or last words as the brand,
+ * and treats the last word as possibly half typed.
  */
 export function searchQuery(text: string): string {
   // Keep words only, so punctuation can't be read as query syntax.
   const words = text.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}%.\s]/gu, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 8)
   if (!words.length) return ''
   const options = [`(${words.join(' ')})`]
+  const half = words[words.length - 1].length >= 3
+  if (half) options.push(`(${words.join(' ')}*)`)
   const byBrand = (brand: string[], rest: string[]) => {
     const names = new Set([brand.join('-'), brand.join('')])
     const last = brand[brand.length - 1]
     // Sainsbury's is stored as sainsbury-s.
     if (last.length > 3 && last.endsWith('s')) names.add([...brand.slice(0, -1), last.slice(0, -1), 's'].join('-'))
     const tags = [...names].map((n) => `"xx:${n}"`).join(' OR ')
-    options.push(`(brands:(${tags})${rest.length ? ` AND (${rest.join(' ')})` : ''})`)
+    if (!rest.length) options.push(`(brands:(${tags}))`)
+    else if (rest[rest.length - 1] !== words[words.length - 1] || !half) options.push(`(brands:(${tags}) AND (${rest.join(' ')}))`)
+    else options.push(`(brands:(${tags}) AND ((${rest.join(' ')}) OR (${rest.join(' ')}*)))`)
   }
   for (let n = 1; n <= Math.min(3, words.length); n++) {
     byBrand(words.slice(0, n), words.slice(n))
     if (n < words.length) byBrand(words.slice(-n), words.slice(0, -n))
   }
+  if (half) for (const n of new Set([words.join('-'), words.join('')])) options.push(`(brands:xx\\:${n}*)`)
   return `(${options.join(' OR ')})`
 }
 
-const ENOUGH = 8
+const ENOUGH = 3
 
 export async function search(text: string): Promise<FoodDraft[]> {
   const query = searchQuery(text)

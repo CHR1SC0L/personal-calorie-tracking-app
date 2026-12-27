@@ -15,7 +15,7 @@
 
 **Constraints**
 - iPhone and Android, installable to the home screen, opens offline. Camera needs https.
-- Barcode data: Open Food Facts, called from the phone. Search is rate-limited, so it runs on submit, or once after a pause in typing when nothing saved or built in matches (at most 4 a minute). Typed words are also tried as the brand.
+- Barcode data: Open Food Facts, called from the phone. Search is rate-limited, so it runs after a short pause in typing (at most 8 a minute), or at once from the keyboard's search key. Typed words are also tried as the brand, and the last word can be half typed.
 - Basics (banana, chicken breast): a bundled list from a published dataset, never numbers from memory.
 - The log never leaves the phone.
 

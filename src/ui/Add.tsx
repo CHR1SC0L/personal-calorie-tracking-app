@@ -20,14 +20,14 @@ export const emptyFood = (name = '', barcode?: string): FoodDraft => ({
   id: '', name, barcode, unit: 'g', source: 'mine', per100: { kcal: null, protein: null, carbs: null, fat: null },
 })
 
-/** Times of recent automatic searches. The service allows about 10 searches a minute. */
-const autoSearches: number[] = []
-function mayAutoSearch(): boolean {
+/** Times of recent searches. The service allows about 10 searches a minute. */
+const searches: number[] = []
+const AUTO_PER_MINUTE = 8
+/** How long until another automatic search is allowed. */
+function autoWait(): number {
   const now = Date.now()
-  while (autoSearches.length && now - autoSearches[0] > 60_000) autoSearches.shift()
-  if (autoSearches.length >= 4) return false
-  autoSearches.push(now)
-  return true
+  while (searches.length && now - searches[0] >= 60_000) searches.shift()
+  return searches.length < AUTO_PER_MINUTE ? 0 : 60_000 - (now - searches[0])
 }
 
 function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
@@ -46,59 +46,76 @@ function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
 export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
   const { meal } = screen
   const [text, setText] = useState(screen.memo?.text ?? '')
-  const [online, setOnline] = useState<FoodDraft[] | null>(screen.memo?.online ?? null)
+  // What the last packaged-food search found, and the text it was for.
+  const [found, setFound] = useState(screen.memo?.found ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [loaded, setLoaded] = useState(false)
+  // Too many searches in the last minute, so the next one has to wait or be asked for.
+  const [waiting, setWaiting] = useState(false)
+  const [allBasics, setAllBasics] = useState(false)
   const [saved, setSaved] = useState<SavedFood[]>([])
   const [basics, setBasics] = useState<Food[]>([])
   const box = useRef<HTMLInputElement>(null)
   const run = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
-    void Promise.all([savedFoods().then(setSaved, () => {}), loadBasics().then(setBasics, () => {})]).then(() => setLoaded(true))
+    void savedFoods().then(setSaved, () => {})
+    void loadBasics().then(setBasics, () => {})
     if (!screen.memo) box.current?.focus()
     return () => void run.current++
   }, [])
-  useEffect(() => { screen.memo = { text, online } }, [text, online])
+  useEffect(() => { screen.memo = { text, found } }, [text, found])
 
   const typed = text.trim()
   const mine = typed ? match(saved, typed, 8) : saved.slice(0, 25)
   const hidden = new Set([...mine.map((f) => f.id), ...saved.map((f) => f.replaces)])
   const plain = typed ? match(basics, typed, 25).filter((f) => !hidden.has(f.id)) : []
 
+  const done = found?.text === typed
+  // Still typing on from the last search: narrow what it found while the next one is on its way.
+  const packaged = done ? found!.foods : found && typed.startsWith(found.text) ? match(found.foods, typed, 50) : []
+
   const type = (v: string) => {
-    run.current++ // drop any search still on its way for the old text
     setText(v)
-    setOnline(null)
+    if (v.trim() === typed) return
+    run.current++ // drop any search still on its way for the old text
     setError('')
     setBusy(false)
+    setAllBasics(false)
   }
 
   const submit = (e: Event) => {
     e.preventDefault()
     if (!typed || busy) return
-    const code = normaliseBarcode(typed)
     if (code) return go({ s: 'scan', meal, code })
     box.current?.blur()
     void findPackaged()
   }
 
-  // Nothing saved or built in matches: look online without being asked, once typing pauses.
-  const nothingHere = loaded && !mine.length && !plain.length
+  // Look online without being asked, once typing pauses.
+  const code = normaliseBarcode(typed)
+  const tooShort = typed.split(/\s+/).pop()!.length < 3
+  const hasWords = /\p{L}/u.test(typed)
   useEffect(() => {
-    if (!nothingHere || online || typed.length < 3 || !/\p{L}/u.test(typed)) return
-    const timer = setTimeout(() => { if (mayAutoSearch()) void findPackaged() }, 900)
-    return () => clearTimeout(timer)
-  }, [typed, nothingHere])
+    setWaiting(false)
+    if (!hasWords || done || tooShort) return
+    const wait = autoWait()
+    if (wait > 2000) setWaiting(true)
+    timer.current = setTimeout(() => void findPackaged(), Math.max(500, wait))
+    return () => clearTimeout(timer.current)
+  }, [typed])
 
   const findPackaged = async () => {
+    clearTimeout(timer.current)
+    searches.push(Date.now())
     const mineRun = ++run.current
+    setWaiting(false)
     setBusy(true)
     setError('')
     try {
-      const found = await search(typed)
-      if (run.current === mineRun) setOnline(found)
+      const foods = await search(typed)
+      if (run.current === mineRun) setFound({ text: typed, foods })
     } catch (err) {
       if (run.current === mineRun) setError(offMessage(err))
     } finally {
@@ -130,15 +147,19 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
 
-      {typed && online === null && (
-        <button class="primary wide" disabled={busy} onClick={submit}>{busy ? 'Searching packaged foods…' : 'Search brands and packaged foods'}</button>
-      )}
-      {error && <p class="notice" role="alert">{error}</p>}
       {list(typed ? 'Your foods' : 'Recent', mine)}
       {!typed && !saved.length && <p class="empty">Foods you log show up here, so the second time is one tap.</p>}
-      {list('Basics', plain)}
-      {online && list('Packaged foods', online)}
-      {online?.length === 0 && <p class="empty">No packaged foods match “{typed}”.</p>}
+      {list('Basics', allBasics ? plain : plain.slice(0, 5))}
+      {!allBasics && plain.length > 5 && <button class="link wide" onClick={() => setAllBasics(true)}>Show {plain.length - 5} more basics</button>}
+      {hasWords && !done && !error && !packaged.length && !waiting && (
+        <p class="empty" role="status">{tooShort ? 'Keep typing to see brands and packaged foods.' : 'Searching brands and packaged foods…'}</p>
+      )}
+      {error && <p class="notice" role="alert">{error}</p>}
+      {typed && !done && (error || waiting || code) && (
+        <button class="secondary wide" disabled={busy} onClick={submit}>{code ? 'Look up this barcode' : error ? 'Try again' : 'Search packaged foods'}</button>
+      )}
+      {list('Packaged foods', packaged)}
+      {done && !packaged.length && <p class="empty">No packaged foods match “{typed}”.</p>}
       <button class="link wide" onClick={() => go({ s: 'form', meal, draft: emptyFood(typed) })}>Type a food in from its label</button>
     </Page>
   )

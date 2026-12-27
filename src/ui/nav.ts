@@ -3,7 +3,7 @@ import type { Entry, Food, FoodDraft, Meal, SavedFood } from '../lib/types'
 
 export type Screen =
   | { s: 'today' }
-  | { s: 'add'; meal: Meal; memo?: { text: string; online: FoodDraft[] | null } }
+  | { s: 'add'; meal: Meal; memo?: { text: string; found: { text: string; foods: FoodDraft[] } | null } }
   | { s: 'scan'; meal: Meal; code?: string }
   | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry }
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry }
