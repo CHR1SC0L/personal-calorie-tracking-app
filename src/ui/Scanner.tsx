@@ -57,7 +57,7 @@ export function ScannerSetting() {
       {part !== null && <p class="hint" role="status">Downloading, {percent(part)} of {SCAN_SIZE}. Stay on this page until it's done.</p>}
       {shown && part === null && (
         <>
-          <p class="hint">Add to a meal and tap the camera icon at the top. It works offline and your photos never leave your phone. Expect a rough guess, not a measurement.</p>
+          <p class="hint">Tap the camera on the main screen, or at the top when you're adding to a meal. It works offline and your photos never leave your phone. Expect a rough guess, not a measurement.</p>
           <p class="hint">The scanner is <a href="https://github.com/thejusdutt/nutrilens" target="_blank" rel="noopener">NutriLens</a>, for personal use only. Switching it off deletes it from your phone.</p>
         </>
       )}
@@ -66,11 +66,21 @@ export function ScannerSetting() {
   )
 }
 
+/** Takes or picks a photo. */
+export function PhotoButton(p: { class: string; disabled?: boolean; onPhoto: (photo: File) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <button class={p.class} aria-label="Scan a photo of your food" disabled={p.disabled} onClick={() => input.current?.click()}><Icon name="camera" /></button>
+      <input ref={input} type="file" accept="image/*" hidden aria-label="Photo of your food" onChange={(e) => { const [file] = e.currentTarget.files ?? []; e.currentTarget.value = ''; if (file) p.onPhoto(file) }} />
+    </>
+  )
+}
+
 /** Opens quick add filled in with what the scanner sees in a photo. The button is an icon, and `note` is how it's going. */
 export function useScanPhoto(meal: Meal) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
-  const input = useRef<HTMLInputElement>(null)
   const running = useRef<AbortController | null>(null)
   useEffect(() => () => running.current?.abort(), [])
 
@@ -92,10 +102,8 @@ export function useScanPhoto(meal: Meal) {
   }
 
   return {
-    button: <>
-      <button class="round" aria-label="Scan a photo of your food" disabled={!!status} onClick={() => input.current?.click()}><Icon name="camera" /></button>
-      <input ref={input} type="file" accept="image/*" hidden aria-label="Photo of your food" onChange={(e) => { const [file] = e.currentTarget.files ?? []; e.currentTarget.value = ''; if (file) void scan(file) }} />
-    </>,
+    scan,
+    button: <PhotoButton class="round" disabled={!!status} onPhoto={(photo) => void scan(photo)} />,
     note: status ? <p class="notice" role="status">{status}</p> : error && <p class="error" role="alert">{error}</p>,
   }
 }

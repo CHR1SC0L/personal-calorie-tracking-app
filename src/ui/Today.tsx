@@ -7,6 +7,7 @@ import { DayStrip, LoadedBar } from './Barbell'
 import { Icon, kcal, Macros } from './bits'
 import { useLook } from './look'
 import { go } from './nav'
+import { PhotoButton, scannerOn } from './Scanner'
 
 /** Deterministic bar pattern, 95 units wide like a real EAN-13. */
 const BARS = (() => {
@@ -136,6 +137,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
       {!barbell && <nav class="dock">
         <button class="primary" onClick={() => go({ s: 'scan', meal: mealNow() })}><Icon name="scan" />Scan barcode</button>
         <button class="secondary" onClick={() => go({ s: 'add', meal: mealNow() })}><Icon name="search" />Search</button>
+        {scannerOn() && <PhotoButton class="secondary" onPhoto={(photo) => go({ s: 'add', meal: mealNow(), photo })} />}
       </nav>}
     </main>
   )

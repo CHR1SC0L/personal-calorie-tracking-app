@@ -80,7 +80,10 @@ export function Add({ screen, day, today }: { screen: Extract<Screen, { s: 'add'
       void entriesBetween(shiftDay(day, -30), shiftDay(day, -1)).then((all) => setPast(pastMeals(all, meal)), () => {})
     }
     void loadBasics().then(setBasics, () => {})
-    if (!screen.memo) box.current?.focus()
+    const { photo } = screen
+    delete screen.photo // so coming back here doesn't scan it again
+    if (photo) void scanner.scan(photo)
+    else if (!screen.memo) box.current?.focus()
     return () => void run.current++
   }, [])
   useEffect(() => { screen.memo = { text, found } }, [text, found])

@@ -1,15 +1,16 @@
 import { Icon } from './bits'
 import { useLook } from './look'
 import { go, tab, type Screen } from './nav'
+import { PhotoButton, scannerOn } from './Scanner'
 import { mealNow } from './Today'
 
 const TABS = [['today', 'Food', 'food'], ['weight', 'Weight', 'scale'], ['lifts', 'PRs', 'dumbbell']] as const
 
 export function Tabs({ now }: { now: Screen['s'] }) {
   const barbell = useLook() === 'barbell'
-  const scan = () => {
+  const open = (screen: Screen) => {
     tab({ s: 'today' }) // so that Back, and adding the food, both end up on Food
-    go({ s: 'scan', meal: mealNow() })
+    go(screen)
   }
   return (
     <>
@@ -18,7 +19,8 @@ export function Tabs({ now }: { now: Screen['s'] }) {
         <button key={s} aria-current={s === now ? 'page' : undefined} onClick={() => tab({ s })}><Icon name={icon} />{name}</button>
       ))}
     </nav>
-    {barbell && <button class="fab" aria-label="Scan barcode" onClick={scan}><Icon name="scan" /></button>}
+    {barbell && <button class="fab" aria-label="Scan barcode" onClick={() => open({ s: 'scan', meal: mealNow() })}><Icon name="scan" /></button>}
+    {barbell && scannerOn() && <PhotoButton class="fab photo" onPhoto={(photo) => open({ s: 'add', meal: mealNow(), photo })} />}
     </>
   )
 }
