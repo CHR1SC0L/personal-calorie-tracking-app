@@ -2,7 +2,7 @@ import { isProfile } from './allowance'
 import type { Everything } from './db'
 import { isDayKey } from './dates'
 import type { Lift, Weight } from './progress'
-import { MEALS, NUTRIENT_KEYS, type Entry, type Food, type Nutrients } from './types'
+import { MACROS, MEALS, NUTRIENT_KEYS, type Entry, type Food, type Nutrients } from './types'
 
 const FORMAT = 'macro-tracker-backup'
 
@@ -23,6 +23,7 @@ function isFood(v: any): v is Food {
     !!v && typeof v === 'object' && isStr(v.id) && isStr(v.name) && (v.unit === 'g' || v.unit === 'ml') &&
     ['off', 'basics', 'mine'].includes(v.source) && isNutrients(v.per100) &&
     optional(v.brand, isStr) && optional(v.barcode, isStr) && optional(v.serving, isNum) && optional(v.pack, isStr) && optional(v.replaces, isStr) &&
+    optional(v.whole, (w) => w === true) && optional(v.unknown, (u) => Array.isArray(u) && u.every((k) => MACROS.includes(k))) &&
     optional(v.lastUsed, isNum) && optional(v.lastAmount, isNum)
   )
 }

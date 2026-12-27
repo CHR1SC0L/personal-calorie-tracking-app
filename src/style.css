@@ -169,3 +169,4 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .chart polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .dot { fill: var(--text); }
 .chart .now { fill: var(--yellow); stroke: var(--text); stroke-width: 2; }
+.grid.three { grid-template-columns: repeat(3, 1fr); column-gap: .75rem; }

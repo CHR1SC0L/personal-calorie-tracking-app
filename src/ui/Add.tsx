@@ -37,7 +37,7 @@ function Row({ food, onPick }: { food: FoodDraft; onPick: () => void }) {
       <button onClick={onPick}>
         <span class="name">{food.name}</span>
         <span class="value">{k === null ? '?' : kcal(k)}</span>
-        <span class="sub">{[food.brand, food.pack, !isComplete(food) && 'label values missing'].filter(Boolean).join(', ')}</span>
+        <span class="sub">{[food.brand, food.pack, food.whole && 'whole meal', !isComplete(food) && 'label values missing'].filter(Boolean).join(', ')}</span>
       </button>
     </li>
   )
@@ -139,6 +139,8 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
       </section>
     )
 
+  const quick = <button class="secondary wide" onClick={() => go({ s: 'quick', meal, name: hasWords ? typed : undefined })}>Quick add a whole meal</button>
+
   return (
     <Page title={`Add to ${meal.toLowerCase()}`}>
       <form class="searchbox" role="search" onSubmit={submit}>
@@ -147,6 +149,7 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
         <button type="button" class="round" aria-label="Scan barcode" onClick={() => go({ s: 'scan', meal })}><Icon name="scan" /></button>
       </form>
 
+      {!typed && quick}
       {list(typed ? 'Your foods' : 'Recent', mine)}
       {!typed && !saved.length && <p class="empty">Foods you log show up here, so the second time is one tap.</p>}
       {list('Basics', allBasics ? plain : plain.slice(0, 5))}
@@ -160,6 +163,7 @@ export function Add({ screen }: { screen: Extract<Screen, { s: 'add' }> }) {
       )}
       {list('Packaged foods', packaged)}
       {done && !packaged.length && <p class="empty">No packaged foods match “{typed}”.</p>}
+      {typed && quick}
       <button class="link wide" onClick={() => go({ s: 'form', meal, draft: emptyFood(typed) })}>Type a food in from its label</button>
     </Page>
   )

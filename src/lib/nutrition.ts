@@ -29,8 +29,8 @@ export function isComplete(food: FoodDraft): food is Food {
 }
 
 /** True when label values can't be right, or the calories don't match the macros. */
-export function looksWrong(n: Nutrients): boolean {
-  if (n.protein + n.carbs + n.fat > 105 || n.kcal > 905) return true
+export function looksWrong(n: Nutrients, whole = false): boolean {
+  if (!whole && (n.protein + n.carbs + n.fat > 105 || n.kcal > 905)) return true
   const fromMacros = n.protein * 4 + n.carbs * 4 + n.fat * 9
   const gap = Math.abs(fromMacros - n.kcal)
   return gap > 40 && gap > 0.25 * Math.max(fromMacros, n.kcal)
@@ -41,6 +41,13 @@ export function parseNumber(text: string): number | null {
   const t = text.trim().replace(',', '.')
   if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null
   return Number(t)
+}
+
+/** "150 g", or "1 portion" for a meal logged as a whole. */
+export function amountText(food: Pick<Food, 'whole' | 'unit'>, amount: number): string {
+  if (!food.whole) return `${(amount < 10 ? round1(amount) : Math.round(amount)).toLocaleString('en-GB')} ${food.unit}`
+  const n = Math.round(amount) / 100
+  return `${n} ${n === 1 ? 'portion' : 'portions'}`
 }
 
 export function round1(n: number): number {

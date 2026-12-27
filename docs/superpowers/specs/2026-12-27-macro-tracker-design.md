@@ -43,3 +43,9 @@
 - Weight: one weigh-in a day, in kg or stone and pounds, with a line over time and the change over about a month. When it moves 2 kg from the weight the targets used, it offers to work them out again.
 - PRs: sets of weight and reps for any named exercise, in kg. Heaviest wins, then more reps at the same weight. An empty weight means bodyweight. Whether a set was a record is worked out by date, so old sets can be added late.
 - Both are kept on the phone and included in backups. Older backups still open.
+
+## Added: quick add
+
+- Logs a whole meal from its name and calories, for eating out. Macros are optional.
+- A macro left empty counts as 0, and the day says its totals are too low because of it.
+- The meal is saved as one portion, so it can be logged again or as half. Reusing the name updates it.

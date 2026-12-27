@@ -6,7 +6,7 @@ import { normaliseBarcode } from '../src/lib/barcode'
 import { dayLabel, isDayKey, shiftDay } from '../src/lib/dates'
 import * as db from '../src/lib/db'
 import { match } from '../src/lib/match'
-import { isComplete, looksWrong, parseNumber, scale, total } from '../src/lib/nutrition'
+import { amountText, isComplete, looksWrong, parseNumber, scale, total } from '../src/lib/nutrition'
 import { lookup, OffError, search, searchQuery, toDraft } from '../src/lib/off'
 import type { Entry, Food } from '../src/lib/types'
 
@@ -30,6 +30,14 @@ describe('nutrition', () => {
     expect(looksWrong({ kcal: 100, protein: 60, carbs: 60, fat: 0 })).toBe(true)
     expect(looksWrong({ kcal: 0, protein: 0, carbs: 0, fat: 0 })).toBe(false)
     expect(looksWrong({ kcal: 899, protein: 0, carbs: 0, fat: 99.9 })).toBe(false) // oil
+  })
+  it('handles whole meals', () => {
+    const meal = { whole: true as const, unit: 'g' as const }
+    expect(amountText(meal, 100)).toBe('1 portion')
+    expect(amountText(meal, 50)).toBe('0.5 portions')
+    expect(amountText(oats, 150)).toBe('150 g')
+    expect(looksWrong({ kcal: 1200, protein: 60, carbs: 120, fat: 50 }, true)).toBe(false)
+    expect(looksWrong({ kcal: 5000, protein: 60, carbs: 120, fat: 50 }, true)).toBe(true) // kJ off the menu
   })
   it('reads typed numbers', () => {
     expect(parseNumber('12,5')).toBe(12.5)
@@ -160,6 +168,9 @@ describe('storage', () => {
     expect(fromBackup(toBackup(all)).entries).toEqual(all.entries)
     expect(() => fromBackup('nope')).toThrow('not a backup')
     expect(() => fromBackup('{"a":1}')).toThrow('not a backup')
+    const eatenOut = { ...all, entries: [entry({ food: { ...oats, source: 'mine', whole: true, unknown: ['fat'] } })] }
+    expect(fromBackup(toBackup(eatenOut)).entries).toEqual(eatenOut.entries)
+    expect(() => fromBackup(toBackup({ ...eatenOut, entries: [entry({ food: { ...oats, unknown: ['x'] as never } })] }))).toThrow('damaged')
     const bad = JSON.parse(toBackup(all))
     bad.entries.push({ id: 'z' })
     expect(() => fromBackup(JSON.stringify(bad))).toThrow('damaged')

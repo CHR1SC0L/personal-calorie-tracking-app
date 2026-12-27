@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks'
 import { dayLabel, shiftDay } from '../lib/dates'
 import { entriesFor, getTargets } from '../lib/db'
-import { REFERENCE_INTAKE, scale, total } from '../lib/nutrition'
+import { amountText, REFERENCE_INTAKE, scale, total } from '../lib/nutrition'
 import { MEALS, type Entry, type Meal, type Nutrients } from '../lib/types'
-import { grams, Icon, kcal, LABEL } from './bits'
+import { Icon, kcal, LABEL } from './bits'
 import { go } from './nav'
 
 /** Deterministic bar pattern, 95 units wide like a real EAN-13. */
@@ -62,6 +62,8 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
   const entries = data?.day === day ? data.entries : []
   const target = data?.targets ?? REFERENCE_INTAKE
   const eaten = total(entries)
+  // Logged without some macros, so those totals are too low.
+  const short = entries.filter((e) => e.food.unknown?.length)
   const left = Math.round(target.kcal) - Math.round(eaten.kcal)
 
   return (
@@ -96,6 +98,10 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
         })}
       </section>
 
+      {short.length > 0 && (
+        <p class="notice">Some macros weren't entered for {short.length === 1 ? short[0].food.name : `${short.length} foods`}, so the real totals are higher.</p>
+      )}
+
       {data && !data.targets && (
         <p class="notice">
           These targets are the standard adult amounts printed on UK packs. <button class="link" onClick={() => go({ s: 'calculator' })}>Work out yours</button>
@@ -118,7 +124,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
                     <button onClick={() => go({ s: 'food', meal: e.meal, food: e.food, entry: e })}>
                       <span class="name">{e.food.name}</span>
                       <span class="value">{kcal(scale(e.food.per100, e.amount).kcal)}</span>
-                      <span class="sub">{grams(e.amount)} {e.food.unit}{e.food.brand ? `, ${e.food.brand}` : ''}</span>
+                      <span class="sub">{amountText(e.food, e.amount)}{e.food.brand ? `, ${e.food.brand}` : ''}</span>
                     </button>
                   </li>
                 ))}

@@ -8,6 +8,8 @@ export interface Nutrients {
   carbs: number
   fat: number
 }
+export type Macro = 'protein' | 'carbs' | 'fat'
+export const MACROS = ['protein', 'carbs', 'fat'] as const
 export const NUTRIENT_KEYS = ['kcal', 'protein', 'carbs', 'fat'] as const
 
 export interface FoodInfo {
@@ -23,6 +25,10 @@ export interface FoodInfo {
   pack?: string
   /** Id of the built-in food this one corrects. */
   replaces?: string
+  /** Values are for one whole meal, not per 100. An amount of 100 is one portion. */
+  whole?: true
+  /** Macros nobody entered. They count as 0, so totals that include them are too low. */
+  unknown?: Macro[]
 }
 
 /** Nutrients are per 100 g or 100 ml. */

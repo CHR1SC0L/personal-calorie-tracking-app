@@ -7,6 +7,7 @@ export type Screen =
   | { s: 'scan'; meal: Meal; code?: string }
   | { s: 'food'; meal: Meal; food: Food | SavedFood; entry?: Entry }
   | { s: 'form'; meal: Meal; draft: FoodDraft; note?: string; entry?: Entry }
+  | { s: 'quick'; meal: Meal; name?: string; food?: Food; entry?: Entry }
   | { s: 'settings' }
   | { s: 'calculator' }
   | { s: 'weight' }
