@@ -11,6 +11,8 @@ export interface Profile {
   cm: number
   activity: (typeof ACTIVITIES)[number]
   goal: (typeof GOALS)[number]
+  /** Missing from details saved before this was asked, when everyone was treated as lifting. */
+  lifts?: boolean
 }
 
 /** What the inputs may be. The formula was made from adults, so it isn't used for under-18s. */
@@ -21,7 +23,10 @@ const ACTIVITY_FACTOR = { none: 1.2, light: 1.375, regular: 1.55, heavy: 1.725 }
 const GOAL_KCAL = { lose: -500, maintain: 0, build: 250 }
 /** Grams per kg. Within the ISSN's 1.4-2.0 for people who train, at the top end when cutting. */
 const PROTEIN_PER_KG = { lose: 2, maintain: 1.8, build: 1.8 }
-const FAT_SHARE = 0.25
+/** For anyone else: above the UK's 0.75 minimum, and enough for the 1.0-1.2 advised past 65. */
+const EVERYDAY_PROTEIN_PER_KG = 1
+/** UK advice is up to 35% from fat and about half from carbs. Lifters get less fat, to fit the protein in. */
+const FAT_SHARE = { lifter: 0.25, everyday: 0.3 }
 const FLOOR = { male: 1500, female: 1200 }
 
 export interface Allowance {
@@ -52,8 +57,8 @@ export function allowance(p: Profile): Allowance {
   }
 
   // Body fat doesn't need feeding protein, so stop counting weight past a BMI of 30.
-  const protein = Math.round(Math.min(p.kg, 30 * m2) * PROTEIN_PER_KG[p.goal])
-  const fat = Math.round((kcal * FAT_SHARE) / 9)
+  const protein = Math.round(Math.min(p.kg, 30 * m2) * (p.lifts === false ? EVERYDAY_PROTEIN_PER_KG : PROTEIN_PER_KG[p.goal]))
+  const fat = Math.round((kcal * FAT_SHARE[p.lifts === false ? 'everyday' : 'lifter']) / 9)
   const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4)
   return { maintenance, targets: { kcal, protein, carbs, fat }, note }
 }
@@ -81,6 +86,7 @@ export function isProfile(v: any): v is Profile {
   const within = (n: unknown, [min, max]: readonly [number, number]) => typeof n === 'number' && n >= min && n <= max
   return (
     !!v && typeof v === 'object' && SEXES.includes(v.sex) && ACTIVITIES.includes(v.activity) && GOALS.includes(v.goal) &&
+    (v.lifts === undefined || typeof v.lifts === 'boolean') &&
     within(v.age, LIMITS.age) && within(v.kg, LIMITS.kg) && within(v.cm, LIMITS.cm)
   )
 }

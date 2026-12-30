@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromBackup, toBackup } from '../src/lib/backup'
-import { allowance, cmToFeet, feetToCm, kgToStone, stoneToKg, type Profile } from '../src/lib/allowance'
+import { allowance, cmToFeet, feetToCm, isProfile, kgToStone, stoneToKg, type Profile } from '../src/lib/allowance'
 
 const me: Profile = { sex: 'male', age: 30, kg: 80, cm: 180, activity: 'regular', goal: 'maintain' }
 
@@ -23,8 +23,9 @@ describe('allowance', () => {
     for (const sex of ['male', 'female'] as const)
       for (const activity of ['none', 'light', 'regular', 'heavy'] as const)
         for (const goal of ['lose', 'maintain', 'build'] as const)
+          for (const lifts of [true, false])
           for (const [kg, cm, age] of [[45, 150, 80], [60, 165, 25], [120, 175, 40], [200, 170, 60]]) {
-            const { targets: t } = allowance({ sex, activity, goal, kg, cm, age })
+            const { targets: t } = allowance({ sex, activity, goal, kg, cm, age, lifts })
             expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThan(10)
             expect(t.carbs).toBeGreaterThan(0)
           }
@@ -41,6 +42,20 @@ describe('allowance', () => {
   })
   it('caps protein at the weight for a BMI of 30', () => {
     expect(allowance({ ...me, kg: 150 }).targets.protein).toBe(175) // 97.2 kg * 1.8
+  })
+  it("gives everyday protein to someone who doesn't lift", () => {
+    // 10*70 + 6.25*163 - 5*60 - 161 = 1257.75, times 1.375 = 1729
+    const mum: Profile = { sex: 'female', age: 60, kg: 70, cm: 163, activity: 'light', goal: 'maintain', lifts: false }
+    expect(allowance(mum).targets).toEqual({ kcal: 1730, protein: 70, carbs: 232, fat: 58 })
+    expect(allowance({ ...mum, goal: 'lose' }).targets).toMatchObject({ kcal: 1230, protein: 70 })
+    expect(allowance({ ...mum, lifts: true }).targets.protein).toBe(126)
+    expect(allowance({ ...mum, kg: 110 }).targets.protein).toBe(80) // 79.7 kg is a BMI of 30
+  })
+  it('leaves details saved before the question as they were', () => {
+    expect(allowance({ ...me, lifts: true })).toEqual(allowance(me))
+    expect(isProfile(me)).toBe(true)
+    expect(isProfile({ ...me, lifts: false })).toBe(true)
+    expect(isProfile({ ...me, lifts: null })).toBe(false)
   })
   it('converts stone and feet both ways', () => {
     expect(stoneToKg(12, 8)).toBeCloseTo(79.83, 1)

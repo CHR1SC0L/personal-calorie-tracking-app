@@ -98,3 +98,9 @@
 - Creating meals moved to a "Your meals" page, opened from the Food screen. Saved meals can still be picked when adding food.
 - With the photo scanner on, there's a camera button beside the barcode one on the main screen. It adds to the meal for the time of day, which can be changed before saving.
 - Every camera button opens a camera screen with a shutter and a Library button. Back from the guess returns to the camera for another go.
+
+## Added: targets for people who don't lift
+
+- The calculator asks "Do you lift weights?". Details saved before this count as lifting, so nobody's targets change by themselves.
+- No: protein is 1 g per kg at any age and goal. The UK minimum is 0.75, and 1.0-1.2 is advised past 65 (British Heart Foundation, ESPEN). Weight past a BMI of 30 still isn't counted. Fat is 30% of calories; carbs are the rest.
+- The activity choices and goals are worded without the gym. How active you are has to be picked, not left on a default.

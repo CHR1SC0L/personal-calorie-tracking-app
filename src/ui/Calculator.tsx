@@ -6,12 +6,21 @@ import { Choice, kcal, NumberField, NutrientTable, Page, toast } from './bits'
 import { home } from './nav'
 
 const SEX = { male: 'Male', female: 'Female' }
-const GOAL = { lose: 'Lose fat', maintain: 'Maintain', build: 'Build muscle' }
-const ACTIVITY = {
+const GOAL = {
+  lifter: { lose: 'Lose fat', maintain: 'Maintain', build: 'Build muscle' },
+  everyday: { lose: 'Lose weight', maintain: 'Maintain', build: 'Gain weight' },
+}
+const LIFTER = {
   none: ['Hardly any exercise', 'Desk job, no training'],
   light: ['Gym 1 to 2 times a week', 'Mostly sitting otherwise'],
   regular: ['Gym 3 to 5 times a week', 'Or a job on your feet with some training'],
   heavy: ['Gym 6 or more times a week', 'Or a physical job plus training'],
+} as const
+const EVERYDAY = {
+  none: ['Mostly sitting', 'Little or no exercise'],
+  light: ['Lightly active', 'Walks, housework or gardening most days'],
+  regular: ['Active', 'Proper exercise 3 to 5 times a week, or a job on your feet'],
+  heavy: ['Very active', 'Hard exercise most days, or a physical job'],
 } as const
 
 type Box = 'age' | 'kg' | 'cm' | 'st' | 'lb' | 'ft' | 'in'
@@ -35,7 +44,8 @@ export function Calculator() {
   const [kg, setKg] = useState<number | null>(null)
   const [cm, setCm] = useState<number | null>(null)
   const [sex, setSex] = useState<Profile['sex'] | ''>('')
-  const [activity, setActivity] = useState<Profile['activity']>('regular')
+  const [activity, setActivity] = useState<Profile['activity'] | ''>('')
+  const [lifts, setLifts] = useState<boolean | null>(null)
   const [goal, setGoal] = useState<Profile['goal']>('maintain')
   const [error, setError] = useState('')
   const saving = useRef(false)
@@ -52,6 +62,7 @@ export function Calculator() {
         setSex(p.sex)
         setActivity(p.activity)
         setGoal(p.goal)
+        setLifts(p.lifts ?? p.activity !== 'none')
       }
     }, () => {}).then(() => setReady(true))
   }, [])
@@ -87,17 +98,21 @@ export function Calculator() {
   const ageError = box.age.trim().length >= 2 && outside(age, LIMITS.age)
     ? age! < 18 ? 'This only works for adults. Under 18, ask a GP or dietitian.' : 'Check your age.'
     : undefined
-  const profile = { sex, age, kg, cm, activity, goal }
+  const profile = { sex, age, kg, cm, activity, goal, lifts }
+  const kind = lifts === false ? 'everyday' : 'lifter'
+  const labels = lifts === false ? EVERYDAY : LIFTER
   const result = isProfile(profile) ? allowance(profile) : null
 
   const missing = () => {
+    if (lifts === null) return 'Say whether you lift weights.'
     if (!sex) return 'Pick male or female.'
     if (age === null) return 'Enter your age.'
     if (outside(age, LIMITS.age)) return ageError ?? 'Check your age.'
     if (kg === null) return 'Enter your weight.'
     if (outside(kg, LIMITS.kg)) return 'Check your weight.'
     if (cm === null) return 'Enter your height.'
-    return 'Check your height.'
+    if (outside(cm, LIMITS.cm)) return 'Check your height.'
+    return 'Pick how active you are.'
   }
 
   const save = async (e: Event) => {
@@ -118,8 +133,11 @@ export function Calculator() {
   return (
     <Page title="Work out my targets">
       <form onSubmit={save} noValidate>
+        <h2>Do you lift weights?</h2>
+        <Choice label="Do you lift weights?" options={['yes', 'no'] as const} value={(lifts === null ? '' : lifts ? 'yes' : 'no') as 'yes'} name={(v) => (v === 'yes' ? 'Yes' : 'No')} onPick={(v) => { setLifts(v === 'yes'); setError('') }} />
+
         <h2>Your goal</h2>
-        <Choice label="Your goal" options={GOALS} value={goal} name={(g) => GOAL[g]} onPick={setGoal} />
+        <Choice label="Your goal" options={GOALS} value={goal} name={(g) => GOAL[kind][g]} onPick={setGoal} />
 
         <h2>About you</h2>
         <Choice label="Sex, used by the formula" options={SEXES} value={sex as Profile['sex']} name={(s) => SEX[s]} onPick={(s) => { setSex(s); setError('') }} />
@@ -142,9 +160,9 @@ export function Calculator() {
         <h2>How active you are</h2>
         <div class="options" role="group" aria-label="How active you are">
           {ACTIVITIES.map((a) => (
-            <button type="button" key={a} aria-pressed={a === activity} onClick={() => setActivity(a)}>
-              <strong>{ACTIVITY[a][0]}</strong>
-              <span>{ACTIVITY[a][1]}</span>
+            <button type="button" key={a} aria-pressed={a === activity} onClick={() => { setActivity(a); setError('') }}>
+              <strong>{labels[a][0]}</strong>
+              <span>{labels[a][1]}</span>
             </button>
           ))}
         </div>
@@ -159,10 +177,10 @@ export function Calculator() {
                 ? "Your weight is already low for your height, so this keeps you at maintenance. Talk to a GP before trying to lose more."
                 : result.note === 'floor'
                   ? `A full 500 kcal cut would be too low, so this stops at ${kcal(result.targets.kcal)}.`
-                  : goal === 'lose' ? 'This takes 500 off.' : goal === 'build' ? 'This adds 250 to grow on.' : 'This matches it.'}{' '}
-              Protein is set for lifting{goal === 'lose' ? ', and higher to protect muscle while you cut' : ''}.
+                  : goal === 'lose' ? 'This takes 500 off.' : goal === 'build' ? `This adds 250 to ${lifts ? 'grow on' : 'gain slowly'}.` : 'This matches it.'}{' '}
+              {lifts ? `Protein is set for lifting${goal === 'lose' ? ', and higher to protect muscle while you cut' : ''}.` : 'Protein is set for everyday health, not training.'}
             </p>
-            <p class="hint">It's an estimate. Give it 2 to 3 weeks, and if your weight isn't doing what you want, change calories by 100 to 200. Don't use it if you're pregnant, breastfeeding or on a diet set by a doctor.</p>
+            <p class="hint">It's an estimate. Give it 2 to 3 weeks, and if your weight isn't doing what you want, change calories by 100 to 200. Don't use it if you're pregnant, breastfeeding, have kidney disease or are on a diet set by a doctor.</p>
           </section>
         )}
         {error && <p class="error" role="alert">{error}</p>}
