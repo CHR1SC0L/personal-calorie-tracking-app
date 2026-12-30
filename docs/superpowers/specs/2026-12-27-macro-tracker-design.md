@@ -104,3 +104,7 @@
 - The calculator asks "Do you lift weights?". Details saved before this count as lifting, so nobody's targets change by themselves.
 - No: protein is 1 g per kg at any age and goal. The UK minimum is 0.75, and 1.0-1.2 is advised past 65 (British Heart Foundation, ESPEN). Weight past a BMI of 30 still isn't counted. Fat is 30% of calories; carbs are the rest.
 - The activity choices and goals are worded without the gym. How active you are has to be picked, not left on a default.
+
+## Added: macros beside each meal
+
+- Under a meal's calories on the main screen: P, C and F in whole grams. A plus after one means some of it wasn't entered; a question mark means none was.

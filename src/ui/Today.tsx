@@ -2,9 +2,9 @@ import { useEffect, useState } from 'preact/hooks'
 import { dayLabel, shiftDay } from '../lib/dates'
 import { entriesFor, getTargets } from '../lib/db'
 import { amountText, REFERENCE_INTAKE, scale, total } from '../lib/nutrition'
-import { MEALS, type Entry, type Meal, type Nutrients } from '../lib/types'
+import { MACROS, MEALS, type Entry, type Macro, type Meal, type Nutrients } from '../lib/types'
 import { DayStrip, LoadedBar } from './Barbell'
-import { Icon, kcal, Macros } from './bits'
+import { Icon, kcal, LABEL, Macros } from './bits'
 import { useLook } from './look'
 import { go } from './nav'
 import { scannerOn } from './Scanner'
@@ -41,6 +41,22 @@ export function mealNow(): Meal {
   if (h >= 11 && h < 15) return 'Lunch'
   if (h >= 17 && h < 21) return 'Dinner'
   return 'Snacks'
+}
+
+/** Calories, then "P 30g C 61g F 48g". A plus means some weren't entered, so there's more than that. */
+function MealTotal({ list }: { list: Entry[] }) {
+  const sum = total(list)
+  const amount = (k: Macro) => {
+    const g = `${Math.round(sum[k])}g`
+    if (!list.some((e) => e.food.unknown?.includes(k))) return g
+    return Math.round(sum[k]) ? `${g}+` : '?'
+  }
+  return (
+    <span>
+      {kcal(sum.kcal)} kcal
+      <small>{MACROS.map((k) => <i key={k}>{LABEL[k][0]} {amount(k)}</i>)}</small>
+    </span>
+  )
 }
 
 export function Today({ day, today, onDay }: { day: string; today: string; onDay: (d: string) => void }) {
@@ -113,7 +129,7 @@ export function Today({ day, today, onDay }: { day: string; today: string; onDay
           <section class="meal" key={meal}>
             <header>
               <h2>{meal}</h2>
-              {list.length > 0 && <span>{kcal(total(list).kcal)} kcal</span>}
+              {list.length > 0 && <MealTotal list={list} />}
               <button class="round" aria-label={`Add to ${meal}`} onClick={() => go({ s: 'add', meal })}><Icon name="plus" /></button>
             </header>
             {list.length > 0 && (
