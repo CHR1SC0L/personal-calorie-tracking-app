@@ -7,11 +7,16 @@ function cameraMessage(e: unknown, instead: string): string {
   return `The camera didn't start. Close other apps using it, or ${instead}.`
 }
 
+/** Zoom and torch aren't in TypeScript's list, and not every phone has them. */
+interface Extras { torch?: boolean; zoom?: number }
+
 interface Options {
   /** The camera runs only while this is true and the app is on screen. */
   on: boolean
   /** The shape to ask for. Phones give the nearest they have. */
   size: [width: number, height: number]
+  /** How far to zoom in, on phones that can. */
+  zoom?: number
   /** What to do when there's no camera, such as "type the number below". */
   instead: string
   /** Called once the picture is moving. Returns how to stop whatever it started. */
@@ -29,6 +34,14 @@ export function useCamera(o: Options) {
   const [visible, setVisible] = useState(!document.hidden)
   const video = useRef<HTMLVideoElement>(null)
   const track = useRef<MediaStreamTrack | null>(null)
+  const extras = useRef<Extras>({})
+  const wanted: MediaTrackConstraints = { facingMode: { ideal: 'environment' }, width: { ideal: o.size[0] }, height: { ideal: o.size[1] } }
+  // Each request replaces the one before, so it has to ask for everything again.
+  const ask = async (more: Extras) => {
+    const all = { ...extras.current, ...more }
+    await track.current?.applyConstraints({ ...wanted, advanced: [all as MediaTrackConstraintSet] })
+    extras.current = all
+  }
 
   useEffect(() => {
     const seen = () => setVisible(!document.hidden)
@@ -53,7 +66,7 @@ export function useCamera(o: Options) {
         if (!navigator.mediaDevices) throw new Error('no camera access')
         const [s] = await Promise.all([
           navigator.mediaDevices
-            .getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: o.size[0] }, height: { ideal: o.size[1] } }, audio: false })
+            .getUserMedia({ video: wanted, audio: false })
             .then((got) => {
               if (over) got.getTracks().forEach((t) => t.stop())
               return (stream = got)
@@ -66,7 +79,12 @@ export function useCamera(o: Options) {
         await video.current!.play()
         if (over) return
         track.current = s.getVideoTracks()[0]
-        if ((track.current.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) setTorch(false)
+        extras.current = {}
+        const can = track.current.getCapabilities?.() as { torch?: boolean; zoom?: { min: number; max: number } } | undefined
+        if (can?.torch) setTorch(false)
+        if (o.zoom && can?.zoom) {
+          void ask({ zoom: Math.min(Math.max(o.zoom, can.zoom.min), can.zoom.max) }).catch(() => {})
+        }
         setReady(true)
         stop = o.onStart?.(video.current!, (message) => {
           end()
@@ -83,7 +101,7 @@ export function useCamera(o: Options) {
   const flipTorch = async () => {
     const on = !torch
     try {
-      await track.current?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
+      await ask({ torch: on })
       setTorch(on)
     } catch {
       setTorch(null)

@@ -25,7 +25,9 @@ export function Scan({ screen }: { screen: Extract<Screen, { s: 'scan' }> }) {
 
   const camera = useCamera({
     on: !code,
-    size: [1920, 1080],
+    size: [3840, 2160],
+    // Phones can't focus right up close. Zoomed in, the bars are big enough from where they can.
+    zoom: 2,
     instead: 'type the number below',
     prepare: async () => (reader.current = await import('../lib/scanner')),
     onStart: (video, fail) => reader.current!.watch(video, (c) => void find(c), () => fail("The scanner didn't load. Type the number below.")),

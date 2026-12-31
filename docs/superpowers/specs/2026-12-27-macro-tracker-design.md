@@ -108,3 +108,9 @@
 ## Added: macros beside each meal
 
 - Under a meal's calories on the main screen: P, C and F in whole grams. A plus after one means some of it wasn't entered; a question mark means none was.
+
+## Changed: pale and crumpled barcodes
+
+- Thin bars blur into each other when a pack is small on screen, soft or creased. Every other look is enlarged and lightly sharpened, using the red in the picture as shop scanners do. The looks between are plain, as before, so nothing that already scanned stops.
+- It asks for up to 4K, and zooms to 2x on phones that allow it, because phones can't focus right up close.
+- A number has to be read three times more than any other before it's trusted, so a misread bar doesn't become the wrong food.
